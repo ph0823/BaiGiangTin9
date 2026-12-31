@@ -273,7 +273,7 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <label id="searchBox">Tìm bài<input type="search" id="searchWork" placeholder="Họ tên, STT hoặc tên trò chơi"></label>
 <label>Trạng thái<select id="statusFilter"><option value="">Tất cả</option><option value="pending">Chưa chấm</option><option value="done">Đã chấm</option></select></label>
 <button id="reload">Cập nhật danh sách</button></div>
-<p id="countWork" role="status" class="sub"></p><div id="teacherRows"></div></div>
+<div class="bar sub"><p id="countWork" role="status"></p><p id="syncInfo"></p></div><div id="teacherRows"></div></div>
 <hr><label>Mở gói bài ngoại tuyến<input type="file" id="import" accept=".json"></label></div>
 <form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><p id="submittedInfo" class="sub"></p><button type="button" id="editClass" hidden>Sửa lớp</button><div id="permissionBox" hidden><p class="sub" id="permissionInfo"></p><button type="button" id="unlock">Mở khóa nộp lại</button></div><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="markNotice" class="notice warn" role="status" hidden></div><div id="rubric"></div>
 <label>Nhận xét<textarea id="comment" maxlength="1000"></textarea></label><br><button id="publish" class="primary">Trả kết quả</button></form>
@@ -955,6 +955,7 @@ $('exit').onclick=()=>job(async()=>{
  if((gradeDrafts.size||selected?.edits)&&!confirm('Các điểm và nhận xét chưa gửi sẽ bị mất khi thoát. Thoát chế độ giáo viên?'))return;
  if(teacher)await teacher.auth.signOut();
  else if(window.firebase?.apps?.some(a=>a.name===WID+'_teacher'))await firebase.app(WID+'_teacher').auth().signOut();
+ clearInterval(listTimer);listVersion++;$('syncInfo').textContent='';
  gradeDrafts.clear();closeWork();visibleRows=[];
  $('filter').value=$('statusFilter').value=$('searchWork').value=$('countWork').textContent='';
  teacher=selected=null;rows=[];$('teacherRows').replaceChildren();$('evidence').replaceChildren();
@@ -982,6 +983,8 @@ async function authorizedPanel(u,saved){
  for(const [uid,edits] of own.drafts||[])gradeDrafts.set(uid,edits);
  }
  if(!own)savePanel();
+ clearInterval(listTimer);
+ listTimer=setInterval(refreshList,45000);
  await loadRows();
  if(own?.offline)restoreOffline(own);
  else if(own?.work){
@@ -999,37 +1002,66 @@ async function readMark(row){
  row.markStamp=record?.updatedAt||null;
  row.unread=false;
 }
-async function loadRows(){
- msg('Đang tải bài của học sinh…');
- $('teacherRows').replaceChildren();$('countWork').textContent='';rows=[];visibleRows=[];
- let submitted;
- try{submitted=await read(path(teacher,'results'))}
- catch(error){
- $('countWork').textContent='Không tải được bài. Kiểm tra quyền đọc '+root+'results rồi bấm Cập nhật danh sách.';
- throw error;
- }
+let listTimer,listVersion=0,refreshing=false;
+function listVisible(){
+ return mode==='panel'&&!$('list').hidden&&!document.hidden&&!selected&&!$('classDialog').open&&teacher?.auth.currentUser;
+}
+async function refreshList(){
+ if(refreshing||busy||!listVisible())return;
+ refreshing=true;
+ try{await loadRows(true)}finally{refreshing=false}
+}
+// Build a separate snapshot so a refresh never clears the list during grading.
+async function loadRows(auto=false){
+ const version=++listVersion;
+ const active=()=>version===listVersion&&(!auto||(!busy&&listVisible()));
+ if(!auto)msg('Đang tải bài của học sinh…');
+ const sync=$('syncInfo');
+ try{
+ const submitted=await read(path(teacher,'results'));
+ if(!active())return;
  const all=Object.entries(submitted||{}).filter(([,x])=>x?.submitted&&!x.deletedAt);
- rows=all.filter(([,x])=>check(x.state?.data,true)).map(([uid,x])=>({uid,data:{...x.state.data},originalClass:x.className||x.state.data.cls,requestId:x.requestId,revision:x.revision||1,submittedAt:x.revision>1?x.updatedAt:x.submittedAt||x.updatedAt,unread:true}));
+ const incoming=all.filter(([,x])=>check(x.state?.data,true)).map(([uid,x])=>({uid,data:{...x.state.data},originalClass:x.className||x.state.data.cls,requestId:x.requestId,revision:x.revision||1,submittedAt:x.revision>1?x.updatedAt:x.submittedAt||x.updatedAt,unread:true}));
+ // Limit concurrent requests and do not let a failed read block the class.
+ let next=0,done=0;
+ async function worker(){
+ while(active()&&next<incoming.length){
+ const row=incoming[next++];
+ try{await readMark(row)}catch(error){
+ if(error.message==='timeout')return;
+ }
+ done++;if(!auto)$('countWork').textContent='Đã kiểm tra điểm '+done+'/'+incoming.length+' bài';
+ }
+ }
+ await Promise.all(Array.from({length:Math.min(12,incoming.length)},worker));
+ if(!active())return;
+ // A missing review could hide a teacher's class correction.
+ if(auto&&incoming.some(r=>r.unread))throw Error('incomplete');
+ rows=incoming;
  for(const row of rows){
  const draft=gradeDrafts.get(row.uid);
  if(draft&&(draft.requestId!==undefined?draft.requestId!==row.requestId:row.revision>1))gradeDrafts.delete(row.uid);
  }
- // Limit concurrent requests and do not let a failed read block the class.
- let next=0,done=0;
- async function worker(){
- while(next<rows.length){
- const row=rows[next++];
- try{await readMark(row)}catch(error){
- if(error.message==='timeout')return;
- }
- done++;$('countWork').textContent='Đã kiểm tra điểm '+done+'/'+rows.length+' bài';
- }
- }
- await Promise.all(Array.from({length:Math.min(12,rows.length)},worker));
  const warnings=[],unread=rows.filter(r=>r.unread).length;
  if(unread)warnings.push('Chưa đọc được điểm của '+unread+' bài. Ứng dụng sẽ kiểm tra lại khi mở từng bài.');
  if(all.length!==rows.length)warnings.push('Có '+(all.length-rows.length)+' bài không đúng định dạng.');
- msg(warnings.join(' '),!!warnings.length);renderRows();
+ if(!auto)msg(warnings.join(' '),!!warnings.length);
+ const focus=document.activeElement;
+ const index=Array.from($('teacherRows').children).indexOf(focus.closest('.work'));
+ const uid=visibleRows[index]?.uid;
+ const action=focus.previousElementSibling?1:0;
+ renderRows();
+ if(uid){
+ const pos=visibleRows.findIndex(r=>r.uid===uid);
+ $('teacherRows').children[pos]?.querySelectorAll('button')[action]?.focus({preventScroll:true});
+ }
+ sync.textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+' · Tự cập nhật mỗi 45 giây';
+ if(auto&&warnings.length)sync.textContent+=' · '+warnings.join(' ');
+ }catch(error){
+ if(!active())return;
+ sync.textContent='Chưa cập nhật được. Sẽ thử lại sau 45 giây.';
+ if(!auto)throw error;
+ }
 }
 function folded(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim()}
 function workTime(r){return Number.isFinite(r.submittedAt)?new Date(r.submittedAt).toLocaleString('vi-VN'):'Chưa rõ thời gian'}
@@ -1067,6 +1099,7 @@ $('searchWork').oninput=$('filter').onchange=$('statusFilter').onchange=()=>{ren
 $('reload').onclick=()=>job(loadRows);
 async function openGrade(r,source=false){
  if(!r)return;
+ listVersion++;
  if(r.unread){
  const load=async()=>{try{await readMark(r)}catch{r.unread=true}};
  if(busy)await load();else await job(load);
@@ -1105,7 +1138,7 @@ let classRow=null;
 function editStudentClass(r){
  if(!r?.uid||!r.data.stt||!teacher?.auth.currentUser||$('login').hidden===false)return;
  if(r.unread){msg('Chưa tải được thông tin của em này. Hãy cập nhật danh sách rồi thử lại.',true);return}
- classRow=r;
+ listVersion++;classRow=r;
  $('classWho').textContent=label(r.data);
  $('originalInfo').textContent='Lớp khi nộp bài: '+r.originalClass;
  $('newClass').value=r.data.cls;
