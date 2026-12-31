@@ -135,11 +135,13 @@ dialog::backdrop{background:#31101977}
 <use href="#mai" x="313" y="152"/><use href="#mai" transform="translate(112 67) scale(.65)"/><use href="#mai" transform="translate(365 125) scale(.45)"/>
 </svg></div>
 <nav><button id="submitTab" class="active">Nộp sản phẩm</button><button id="resultTab">Bài của em</button></nav>
+<p class="notice warn" id="storageError" hidden>Không lưu được bản nháp trong thẻ này. Hãy kiểm tra bộ nhớ trình duyệt trước khi tải lại.</p>
 <div id="msg" role="status"></div>
 <div class="grid">
 <div>
 <form id="entry" class="card">
-<h2>Thông tin học sinh</h2>
+<div class="bar"><h2>Thông tin học sinh</h2><button type="button" id="eraseDraft">Xóa nháp</button></div>
+<p id="autosave" class="sub">Bản nháp được giữ khi tải lại thẻ này.</p>
 <label>Họ và tên<input id="fullname" maxlength="70" required placeholder="VD Nguyễn Minh Anh" autocomplete="off"></label>
 <div class="fields"><label>Lớp<select id="cls" required><option value="">Chọn lớp</option></select></label>
 <label>Số thứ tự<input id="stt" type="number" min="1" max="50" required placeholder="VD 3"></label></div>
@@ -181,6 +183,7 @@ dialog::backdrop{background:#31101977}
 <section id="panel" hidden>
 <div id="panelHead" class="bar"><h2>Bài của học sinh</h2><button id="exit">Thoát</button></div>
 <div class="card" id="teacherHome">
+<p class="sub">Tải lại thẻ này vẫn giữ phiên đăng nhập và điểm đang chấm. Hãy bấm Thoát khi dùng xong máy chung.</p>
 <form id="login"><label>Email giáo viên<input id="email" type="email" autocomplete="username" required></label><label>Mật khẩu<input id="pass" type="password" autocomplete="current-password" required></label><br><button class="primary">Đăng nhập</button></form>
 <div id="list" hidden>
 <div id="filters"><label>Lớp<select id="filter"><option value="">Tất cả các lớp</option></select></label>
@@ -277,7 +280,7 @@ function timed(p){
 }
 let draft='',current='',saveName='',frame,mode='entry',student,teacher,selected;
 function show(id){
- mode=id;msg();stopGame();document.body.classList.toggle('teacherMode',id==='panel');
+ mode=id;saveTab('screen',id);msg();stopGame();document.body.classList.toggle('teacherMode',id==='panel');
  for(const k of ['entry','results','panel'])$(k).hidden=k!==id;
  $('submitTab').classList.toggle('active',id==='entry');
  $('resultTab').classList.toggle('active',id==='results');
@@ -368,8 +371,8 @@ function selectSource(paste){
  if(paste)parseCode();
  else updateSource(fileHTML,fileName.replace(/\.html?$/i,'').replace(/[_-]+/g,' '));
 }
-$('pasteTab').onclick=()=>{selectSource(true);$('code').focus()};
-$('fileTab').onclick=()=>selectSource(false);
+$('pasteTab').onclick=()=>{selectSource(true);saveStudent();$('code').focus()};
+$('fileTab').onclick=()=>{selectSource(false);saveStudent()};
 $('code').oninput=parseCode;
 function preview(){
  play();
@@ -379,12 +382,12 @@ $('testCode').onclick=preview;
 function choose(files){
  if(!files.length)return;
  job(async()=>{
- fileHTML=fileName='';selectSource(false);$('filename').textContent='Chọn tệp HTML';
+
  const f=files[0];
  if(files.length!==1||!(/\.html?$/i.test(f.name))||f.size>1048576)fail('Chọn đúng một tệp HTML tối đa 1 MB.');
  const html=await f.text();if(!validHTML(html))fail('Tệp trống hoặc không có nội dung HTML hợp lệ.');
  fileHTML=html;fileName=f.name;$('filename').textContent=f.name+' · '+Math.ceil(f.size/1024)+' KB';
- selectSource(false);preview();
+ selectSource(false);saveStudent();preview();
  });
 }
 $('file').onchange=e=>{choose(e.target.files);e.target.value=''};
@@ -510,17 +513,18 @@ $('saveCode').onclick=()=>{
  download('The-nhan-bai-AI9.txt','HỘI CHỢ TRÒ CHƠI XUÂN\nMã nhận bài: '+$('pin').textContent+'\n'+url+'\nChọn Bài của em, nhập mã rồi bấm Mở bài. Hãy giữ kín mã này.','text/plain;charset=utf-8');
 };
 async function closeVisitor(){
+ dropTab('visitor');
  if(visitor){const v=visitor;visitor=null;await v.auth.signOut()}
 }
 function clearBook(){
- hideTicket();opening=null;$('receipt').replaceChildren();$('offlineResult').replaceChildren();view('','');
+ hideTicket();opening=null;$('receipt').replaceChildren();$('offlineResult').replaceChildren();dropTab('review');view('','');
 }
 $('closeBook').onclick=()=>job(async()=>{
  if(visitor){await closeVisitor();clearBook();msg('Đã đóng bài trên thiết bị này.');return}
  if(!confirm('Hãy chắc chắn em đã lưu mã 8 ký tự. Sau khi đăng xuất, em cần mã này để mở lại bài.'))return;
  await student.auth.signOut();
  try{sessionStorage.removeItem(WID+'_ticket')}catch{}
- ownerCode=ticketUID=draft='';clearBook();$('entry').reset();fileHTML=fileName=suggestedTitle='';selectSource(true);$('filename').textContent='Chọn hoặc kéo thả tệp HTML vào đây';
+ ownerCode=ticketUID='';clearBook();resetDraft();
  $('send').disabled=false;$('send').textContent='Nộp bài';rename();show('entry');msg('Đã đăng xuất.');
 });
 async function visitorBook(){
@@ -539,7 +543,7 @@ $('lookup').onsubmit=e=>{
  await closeVisitor();clearBook();msg('Đang xác thực mã nhận bài…');
  const {email,password}=await credentials(code);
  const ctx=await connect(WID+'_lookup');
- await ctx.auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+ await ctx.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
  try{
  await timed(ctx.auth.signInWithEmailAndPassword(email,password));
  }catch(err){
@@ -547,7 +551,7 @@ $('lookup').onsubmit=e=>{
  if(/^auth\/(invalid-credential|invalid-login-credentials|wrong-password|user-not-found|user-disabled)$/.test(err.code))fail('Mã không đúng hoặc không còn hiệu lực. Hãy kiểm tra lại.');
  throw err;
  }
- visitor=ctx;
+ visitor=ctx;saveTab('visitor',ctx.auth.currentUser.uid);
  await visitorBook();
  });
 };
@@ -608,6 +612,11 @@ function results(){
  show('results');clearBook();
  job(async()=>{
  msg('Đang kiểm tra bài nộp…');
+ if(!visitor&&loadTab('visitor')){
+ const ctx=await connect(WID+'_lookup');
+ if(ctx.auth.currentUser?.uid===loadTab('visitor'))visitor=ctx;
+ else dropTab('visitor');
+ }
  if(visitor)return visitorBook();
  const uid=await studentSession(false),x=uid&&await read(path(student,'results',uid));
  ownerAccess(x);if(x)receipt(x);
@@ -624,8 +633,11 @@ $('submitTab').onclick=()=>leaveBook('entry');
 let rows=[],visibleRows=[],reviewsReady=true;
 const gradeDrafts=new Map();
 function rememberGrade(){
- if(!selected?.uid||$('grading').hidden||!reviewsReady)return;
- gradeDrafts.set(selected.uid,{marks:criteria.map((_,i)=>$('r'+i).value),comment:$('comment').value});
+ if(!selected||$('grading').hidden||selected.uid&&!reviewsReady)return;
+ const edits={marks:criteria.map((_,i)=>$('r'+i).value),comment:$('comment').value};
+ if(selected.uid)gradeDrafts.set(selected.uid,edits);
+ else selected.edits=edits;
+ savePanel();
 }
 $('grading').oninput=rememberGrade;
 function sourceMode(on){
@@ -639,7 +651,7 @@ function sourceMode(on){
 $('sourceBtn').onclick=()=>{
  const on=$('sourceText').hidden;
  sourceMode(on);
- if(!on)play();
+ if(!on)play();savePanel();
 };
 function closeWork(){
  const last=selected;
@@ -651,6 +663,7 @@ function closeWork(){
  $('evidence').replaceChildren();$('grading').reset();
  msg();
  if(last?.uid)renderRows();
+ savePanel();
 }
 $('backList').onclick=()=>{
  const previous=selected;
@@ -663,26 +676,44 @@ $('prevWork').onclick=()=>openGrade(visibleRows[visibleRows.indexOf(selected)-1]
 $('nextWork').onclick=()=>openGrade(visibleRows[visibleRows.indexOf(selected)+1]);
 $('teacher').onclick=()=>leaveBook('panel');
 $('exit').onclick=()=>job(async()=>{
- if(gradeDrafts.size&&!confirm('Các điểm và nhận xét chưa gửi sẽ bị mất khi thoát. Thoát chế độ giáo viên?'))return;
+ if((gradeDrafts.size||selected?.edits)&&!confirm('Các điểm và nhận xét chưa gửi sẽ bị mất khi thoát. Thoát chế độ giáo viên?'))return;
  if(teacher)await teacher.auth.signOut();
+ else if(window.firebase?.apps?.some(a=>a.name===WID+'_teacher'))await firebase.app(WID+'_teacher').auth().signOut();
  gradeDrafts.clear();closeWork();visibleRows=[];
  $('filter').value=$('statusFilter').value=$('searchWork').value=$('countWork').textContent='';
  teacher=selected=null;rows=[];$('teacherRows').replaceChildren();$('evidence').replaceChildren();
- $('login').reset();$('grading').reset();$('grading').hidden=$('list').hidden=true;$('login').hidden=false;show('entry');
+ $('login').reset();$('grading').reset();$('grading').hidden=$('list').hidden=true;$('login').hidden=false;dropTab('teacher');show('entry');
 });
 $('login').onsubmit=e=>{
  e.preventDefault();job(async()=>{
  msg('Đang kiểm tra tài khoản giáo viên…');
  teacher=await connect(WID+'_teacher');
- await teacher.auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+ await teacher.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
  const password=$('pass').value;$('pass').value='';
  const u=(await timed(teacher.auth.signInWithEmailAndPassword($('email').value.trim(),password))).user;
- if(await read(teacher.db.ref('app_secure/teachers/'+u.uid))!==true){
- await teacher.auth.signOut();fail('Tài khoản chưa có quyền giáo viên.');
- }
- $('login').hidden=true;$('list').hidden=false;await loadRows();
+ await authorizedPanel(u,loadTab('teacher'));
  });
 };
+async function authorizedPanel(u,saved){
+ if(!u||u.isAnonymous)fail('Phiên đăng nhập đã hết hạn. Thầy cô vui lòng đăng nhập lại.');
+ if(await read(teacher.db.ref('app_secure/teachers/'+u.uid))!==true){
+ await teacher.auth.signOut();dropTab('teacher');fail('Tài khoản chưa có quyền giáo viên.');
+ }
+ $('login').hidden=true;$('list').hidden=false;
+ const own=saved?.uid===u.uid?saved:null;
+ if(own){
+ $('filter').value=own.cls||'';$('searchWork').value=own.search||'';$('statusFilter').value=own.status||'';
+ for(const [uid,edits] of own.drafts||[])gradeDrafts.set(uid,edits);
+ }
+ if(!own)savePanel();
+ await loadRows();
+ if(own?.offline)restoreOffline(own);
+ else if(own?.work){
+ const r=rows.find(row=>row.uid===own.work);
+ if(r)openGrade(r,own.source);
+ else if(rows.length)msg('Bài đang xem không còn trong danh sách.',true);
+ }
+}
 async function loadRows(){
  msg('Đang tải bài của học sinh…');
  $('teacherRows').replaceChildren();$('countWork').textContent='';rows=[];visibleRows=[];
@@ -727,9 +758,9 @@ function renderRows(){
  button.onclick=()=>openGrade(r);
  });
 }
-$('searchWork').oninput=$('filter').onchange=$('statusFilter').onchange=renderRows;
+$('searchWork').oninput=$('filter').onchange=$('statusFilter').onchange=()=>{renderRows();savePanel()};
 $('reload').onclick=()=>job(loadRows);
-function openGrade(r){
+function openGrade(r,source=false){
  if(!r)return;
  selected=r;const d=r.data;msg();sourceMode(false);view(d.html,nameForFile(d));
  document.body.classList.add('inspecting');
@@ -751,12 +782,13 @@ function openGrade(r){
  criteria.forEach((_,i)=>$('r'+i).value=a[i]??'');$('comment').value=r.review.comment||'';
  }
  $('publish').textContent=r.uid?'Lưu và trả kết quả':'Tải phiếu kết quả JSON';
- const pending=gradeDrafts.get(r.uid);
+ const pending=r.uid?gradeDrafts.get(r.uid):r.edits;
  if(pending){pending.marks.forEach((mark,i)=>$('r'+i).value=mark);$('comment').value=pending.comment}
  const locked=!!r.uid&&!reviewsReady;
  for(const el of $('grading').elements)el.disabled=locked;
  if(locked)$('publish').textContent='Cần tải lại điểm để chấm';
- play();
+ if(source)sourceMode(true);else play();
+ savePanel();
  document.querySelector('.grid').scrollIntoView({block:'start'});
 }
 $('grading').onsubmit=e=>{
@@ -769,7 +801,7 @@ $('grading').onsubmit=e=>{
  }
  const user=teacher.auth.currentUser;
  await timed(path(teacher,'reviews',r.uid).set({...v,teacherUid:user.uid,teacherEmail:user.email,studentUid:r.uid,updatedAt:firebase.database.ServerValue.TIMESTAMP}));
- r.review=v;gradeDrafts.delete(r.uid);msg('Đã trả kết quả cho '+label(r.data)+'.');
+ r.review=v;gradeDrafts.delete(r.uid);savePanel();msg('Đã trả kết quả cho '+label(r.data)+'.');
  });
 };
 for(const id of ['import','readReview'])$(id).onchange=e=>{
@@ -782,10 +814,94 @@ for(const id of ['import','readReview'])$(id).onchange=e=>{
  openGrade({data:x.data});
  }else{
  if(x?.type!==WID+'_review'||typeof x.label!=='string'||typeof x.review?.comment!=='string')fail('Cần chọn phiếu kết quả JSON của AI9Game.');
- const b=$('offlineResult');b.replaceChildren();msg();add(b,'h3','Phiếu ngoại tuyến · '+x.label,'wrap');displayReview(b,x.review);
+ showOfflineReview(x);saveTab('review',x);
  }
  });
 };
+
+// Scope unfinished work to this tab. Firebase manages authentication independently.
+const tabKey=key=>WID+':tab:'+key;
+function saveTab(key,value){
+ try{sessionStorage.setItem(tabKey(key),JSON.stringify(value));return true}
+ catch{$('storageError').hidden=false;return false}
+}
+function loadTab(key){
+ try{return JSON.parse(sessionStorage.getItem(tabKey(key))||'null')}catch{return null}
+}
+function dropTab(key){
+ try{sessionStorage.removeItem(tabKey(key))}catch{$('storageError').hidden=false}
+}
+function saveStudent(){
+ const fields={};
+ for(const id of ['fullname','cls','stt','title','code'])fields[id]=$(id).value;
+ const saved=saveTab('student',{fields,fileName,fileHTML,pasting,suggestedTitle});
+ $('autosave').textContent=saved?'Đã lưu nháp trong thẻ này. Bản nháp chưa phải bài nộp.':'Chưa lưu được bản nháp.';
+}
+function resetDraft(){
+ $('entry').reset();fileHTML=fileName=suggestedTitle='';
+ $('entry').querySelectorAll('input,textarea,select').forEach(el=>el.setCustomValidity(''));
+ selectSource(true);$('filename').textContent='Chọn hoặc kéo thả tệp HTML vào đây';
+ $('autosave').textContent='Bản nháp được giữ khi tải lại thẻ này.';
+ dropTab('student');
+}
+$('eraseDraft').onclick=()=>{
+ if(confirm('Xóa thông tin và mã trò chơi đang nhập trên thẻ này? Bài đã nộp vẫn được giữ.'))resetDraft();
+};
+$('entry').addEventListener('input',e=>{if(e.target.id!=='file')saveStudent()});
+$('cls').addEventListener('change',saveStudent);
+function savePanel(){
+ if(mode!=='panel')return;
+ const uid=$('login').hidden?teacher?.auth.currentUser?.uid:null;
+ const state={uid,email:$('email').value,source:!$('sourceText').hidden};
+ if(uid)Object.assign(state,{cls:$('filter').value,search:$('searchWork').value,status:$('statusFilter').value,
+  work:selected?.uid,drafts:[...gradeDrafts]});
+ if(selected&&!selected.uid)state.offline={data:selected.data,edits:selected.edits};
+ saveTab('teacher',state);
+}
+$('email').addEventListener('input',()=>{
+ const previous=loadTab('teacher');
+ if(previous?.uid)saveTab('teacher',{...previous,email:$('email').value});
+ else savePanel();
+});
+function restoreOffline(state){
+ if(check(state?.offline?.data,true))openGrade({data:state.offline.data,edits:state.offline.edits},state.source);
+}
+function showOfflineReview(x){
+ const b=$('offlineResult');b.replaceChildren();add(b,'h3','Phiếu ngoại tuyến · '+x.label,'wrap');displayReview(b,x.review);
+}
+function restoreTab(){
+ const saved=loadTab('student');
+ if(saved?.fields){
+ for(const id of ['fullname','cls','stt','title','code'])$(id).value=saved.fields[id]||'';
+ suggestedTitle=saved.suggestedTitle||'';
+ if(validHTML(saved.fileHTML)){
+ fileHTML=saved.fileHTML;fileName=saved.fileName;
+ $('filename').textContent=fileName+' · '+Math.ceil(new Blob([fileHTML]).size/1024)+' KB';
+ }
+ selectSource(saved.pasting!==false);
+ $('title').value=saved.fields.title||'';rename();
+ $('autosave').textContent='Đã khôi phục thông tin và bản nháp trong thẻ này.';
+ }
+ const screen=loadTab('screen');
+ if(screen==='results'){
+ const review=loadTab('review');
+ results();
+ if(review){showOfflineReview(review);saveTab('review',review)}
+ }else if(screen==='panel'){
+ show('panel');
+ const state=loadTab('teacher');
+ $('email').value=state?.email||'';
+ if(!state?.uid){restoreOffline(state);return}
+ job(async()=>{
+ msg('Đang xác nhận lại quyền giáo viên…');
+ teacher=await connect(WID+'_teacher');
+ const user=teacher.auth.currentUser;
+ if(user?.uid!==state.uid)fail('Phiên giáo viên đã hết hạn. Vui lòng đăng nhập lại.');
+ await authorizedPanel(user,state);
+ });
+ }
+}
+document.addEventListener('DOMContentLoaded',restoreTab,{once:true});
 </script>
 </body>
 </html>
