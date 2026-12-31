@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tin học 9 · Bài 17 — Tin học và thế giới nghề nghiệp</title>
+<!-- Bài giảng 1.0 | 18 trang | 45 phút | Mô phỏng cục bộ, không gửi dữ liệu -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131730;font:26px Arial,sans-serif;color:#171e42;overflow:hidden}#deck{position:absolute;top:50%;left:50%;width:1440px;height:810px;transform-origin:center;background:#f8f7f1;overflow:hidden;--ink:#171e42;--v:#5841ce}
+button,select{font:700 23px Arial;color:inherit;cursor:pointer;border:2px solid #dedfea;background:white;padding:14px 21px;border-radius:16px;transition:background .15s,transform .15s}
+button:hover{border-color:var(--v);background:#eeebff}button:active{transform:translateY(2px)}button:focus-visible,select:focus{outline:4px solid #f19c39;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+header,footer,.row,.spread{display:flex;align-items:center}.spread,header,footer{justify-content:space-between}.row>*+*,.spread>*+*{margin-left:12px}header{height:91px;padding:0 54px;font-size:21px;font-weight:bold}
+.brand{letter-spacing:1.4px}.brand b{display:inline-block;background:var(--ink);color:#fff;padding:10px 12px;border-radius:12px;margin-right:15px}.small{font-size:20px;color:#565e79}.tools button{font-size:20px;padding:10px 17px;background:transparent}
+main{height:628px;padding:9px 54px 16px}footer{height:91px;padding:0 54px;border-top:1px solid #dbdce4}#bar{position:absolute;height:6px;bottom:0;background:var(--v);transition:width .3s}#dots{display:flex}#dots button{padding:9px 4px;border:0;background:none}#dots i{display:block;width:23px;height:8px;background:#d1d2df;border-radius:10px}#dots .done i{background:#9e91ee}#dots .active i{background:var(--v);width:42px}#counter{font-weight:bold;font-size:22px;margin-left:24px}
+.pri,.selected,.pri:hover,.selected:hover{background:var(--v);color:white;border-color:var(--v)}.pri:hover{background:#4430b2}.dark{background:var(--ink);color:white}.dark:hover{background:#303963}
+h1,h2,h3,p{margin:0}h1{font-size:72px;line-height:1.1;letter-spacing:-2.7px}h2{font-size:48px;letter-spacing:-1.5px;line-height:1.18;margin:10px 0 24px}h3{font-size:32px;line-height:1.18;letter-spacing:-.5px}p{line-height:1.38;margin-top:13px}em{font-style:normal;color:var(--v)}.eyebrow{color:var(--v);font:bold 20px Arial;letter-spacing:2px;text-transform:uppercase}.layout{display:grid;grid-template-columns:1fr 1fr;grid-gap:30px;height:100%;align-items:center}.hero{grid-template-columns: .83fr 1.17fr}.hero h1{margin:22px 0}.hero p{font-size:29px;margin-bottom:28px}.pill{display:inline-block;border-radius:12px;padding:9px 14px;font-size:20px;font-weight:bold;background:#e8e4ff;color:#4d36bd}.screen{position:relative;border-radius:28px;overflow:hidden;background:#15173d;color:white;box-shadow:0 7px 0 #141d43}canvas{display:block;width:100%;image-rendering:pixelated}.caption{padding:20px 24px;font-size:22px;font-weight:700;background:#1d2247;display:flex;align-items:center;justify-content:space-between}.caption span{color:#92f5e1}.caption button{font-size:20px;padding:11px 16px;border:none;color:#171e42;background:#ffda63}
+.panel,.card,.note{border-radius:25px;background:white;border:2px solid #e2e2eb;padding:26px}.card{border:0;padding:30px;text-align:left}.card h3{margin:18px 0 13px}.cards{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:20px}.cards.two{grid-template-columns:1fr 1fr}.mint{background:#ccf3e8}.lilac{background:#e7e2ff}.gold{background:#ffe9b5}.sky{background:#dcecff}.note{border:none;margin-top:19px;padding:19px 25px;background:#eae7ff;font-size:24px;line-height:1.34}.stack>*+*{margin-top:14px}.opt{text-align:left;width:100%;display:flex;align-items:center;font-size:25px;line-height:1.28}.letter{display:inline-flex;justify-content:center;align-items:center;min-width:40px;height:40px;border-radius:12px;background:#efedfc;color:#533abc;margin-right:16px}.ok,.ok:hover{background:#cdf4e5;border-color:#309579;color:#0b503e}.bad,.bad:hover{background:#ffe3da;border-color:#dc7049;color:#883717}.result{min-height:94px}.picture{height:145px;display:flex;align-items:center;justify-content:center}.picture svg{height:100%;max-width:100%}.num{font-weight:bold;font-size:22px;color:var(--v);letter-spacing:1px}
+.lab{display:grid;grid-template-columns:642px 1fr;grid-gap:28px;align-items:start}.lab .panel{min-height:455px}.lab p{font-size:23px}.lab .muted{font-size:21px;margin-top:18px}.lab .caption{padding:12px 22px}.lab .panel{padding:21px 26px}.lab .note{margin-top:13px;padding:15px 18px}.lab .field{margin:13px 0}
+.catalog{margin:24px 0}.catalog .card{padding:20px}.catalog h3{font-size:25px;min-height:96px}.catalog p{font-size:21px}.summary .note{margin-top:10px;font-size:23px}.summary .line strong{width:585px;min-width:585px}.summary .line{padding:9px 16px}.summary h2{margin-bottom:16px}pre{background:#1b2145;color:#a0f9df;font:25px/1.55 monospace;padding:20px;border-radius:19px;margin:16px 0;white-space:pre-wrap}pre b{color:#ffda63}.field{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:23px;margin:17px 0}.field button{padding:10px 16px}.flow{display:flex;align-items:center;justify-content:space-around;margin:22px 0;text-align:center;font-size:21px}.flow b{display:block;font-size:45px;margin:6px 0}.link{font-size:35px;color:#118c6a}.off{color:#bb4422}.muted{color:#59617b;font-size:22px}.line{display:flex;align-items:center;padding:14px 20px;background:white;border:2px solid #e5e5ef;border-radius:18px;line-height:1.3}.line strong{min-width:320px}.line+.line{margin-top:10px}.line .picture{width:100px;height:78px;margin-right:20px}
+#overlay{position:absolute;inset:0;top:0;bottom:0;left:0;right:0;background:#101630b8;display:flex;align-items:center;justify-content:center;z-index:4}#overlay[hidden]{display:none}.modal{width:1130px;background:#f8f7f1;border-radius:28px;padding:36px}.modal h2{margin:0}.menu{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:11px;margin:25px 0}.menu button{font-size:21px;text-align:left;padding:17px 12px}.modal p{margin:22px 0;line-height:1.55}#toast{position:absolute;bottom:95px;left:50%;transform:translateX(-50%);background:#171e42;color:white;padding:15px 22px;border-radius:15px;z-index:9;font-size:22px}#toast:empty{display:none}.swatch{display:inline-block;width:20px;height:20px;border-radius:6px;margin-right:7px;vertical-align:middle}.tight{font-size:23px}.summary .card{padding:21px}.summary h3{font-size:27px;margin:0 0 10px}.summary p{font-size:23px;margin:7px 0}.summary .line{font-size:22px;padding:10px 17px}.summary .line strong{min-width:460px}
+@media print{body{background:white}header,.tools,footer,#bar{visibility:hidden}}
+</style></head>
+<body>
+<div id="deck">
+<header><div class="brand"><b>09</b>TIN HỌC &nbsp; / &nbsp; BÀI 17</div><div class="row tools"><button onclick="menu()">☰ &nbsp;Mục lục</button><button onclick="guide()">Gợi ý dạy</button><button id="full" onclick="fullScreen()">⛶ &nbsp;Toàn màn hình</button></div></header>
+<main id="view"></main>
+<footer><div class="row"><button id="back" onclick="go(i-1)">← &nbsp;Trước</button><span id="counter"></span></div><div id="dots"></div><button id="next" class="pri" onclick="go(i+1)">Tiếp theo &nbsp;→</button></footer><div id="bar"></div>
+<div id="overlay" hidden onclick="if(event.target===this)closeBox()"><div class="modal" role="dialog" aria-modal="true" aria-label="Công cụ bài giảng" id="box"></div></div><div id="toast" role="status"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), deck=$('deck'),view=$('view'),overlay=$('overlay');
+function fit(){deck.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1440,innerHeight/810)+')'}
+onresize=fit;fit();
+let toastId;
+function toast(s){$('toast').textContent=s;clearTimeout(toastId);toastId=setTimeout(()=>$('toast').textContent='',3200)}
+async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){toast('Hãy mở trang trong thẻ riêng rồi nhấn F11 hoặc dùng menu trình duyệt.')}}
+document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'⛶  Thu nhỏ':'⛶  Toàn màn hình';fit()};
+const titles=['Ai tạo ra trò chơi?','Ba việc trong một đội','Hành trình khám phá','Hai hướng nghề nghiệp','Lập trình viên','Thử viết luật tính điểm','Quản trị hệ thống','Thử đồng bộ điểm','Thiết kế đồ hoạ','Thử thiết kế trò chơi','Một sản phẩm, ba nhóm','Việc làm quanh em','AI và kiểm chứng','Cơ hội cho mọi người','Em muốn thử nghề gì?','Đoán nghề qua hình','Ghi nhớ','Hồ sơ nghề nghiệp'];
+const times=[2,2,1,5,2,4,2,4,2,3,1,3,2,2,3,4,2,1];
+const hints=[
+'Cho lớp chơi thử. Hỏi ai vẽ nhân vật, ai quyết định số điểm và điểm sẽ được lưu ở đâu. Chưa cần chốt tên nghề.',
+'Chia lớp thành ba nhóm Khoa, Minh và An. Mỗi nhóm dự đoán việc mình phụ trách trước khi mở thẻ.',
+'Mời một học sinh phân biệt công việc và sản phẩm. Ví dụ, vẽ nhân vật là công việc, tệp hình là sản phẩm.',
+'So sánh viết chức năng tìm kiếm và thiết kế giao diện của cùng một trang web. Phân loại theo Hình 17.1 trang 88. Một dự án có thể cần cả hai hướng.',
+'Hỏi học sinh nếu nhân vật chạm sao mà điểm vẫn bằng 0 thì nhóm cần kiểm tra điều gì.',
+'Cho lớp dự đoán điểm khi nhặt 3 sao. Đổi điểm mỗi sao, thử cả hai trường hợp chạm và không chạm sao. Phân biệt biến, phép cộng và điều kiện. Luật trong khung là mã C++ minh hoạ được mô phỏng bằng JavaScript.',
+'Hỏi vì sao điểm vừa có trên máy người chơi chưa chắc đã có trên bảng xếp hạng.',
+'Chọn Ngắt mạng, nhặt hai sao, quan sát số lượt chờ. Kết nối lại rồi gửi lại bản ghi. Hỏi vì sao điểm trên máy chủ không tăng lần thứ hai. Đây là mô phỏng tại chỗ, không dùng mạng thật.',
+'Yêu cầu học sinh chỉ ra màu nào giúp người chơi nhanh chóng nhận ra nhân vật và ngôi sao.',
+'Đổi từng yếu tố. Cho lớp so sánh hai bản và nhận xét khả năng đọc điểm. Chọn giao diện rõ nhất rồi thử nhặt sao.',
+'Từ một kết quả, yêu cầu học sinh nêu người phụ trách và nhóm nghề. Nhấn mạnh các vai trò có thể phối hợp.',
+'Cho học sinh chọn một lĩnh vực và dự đoán công việc. Yêu cầu nêu một từ khoá để tìm vị trí đó. Các ví dụ không phải thông báo tuyển dụng.',
+'Đọc kĩ hai nguồn. Hỏi chi tiết nào chưa đủ căn cứ. Nếu dùng AI, cần đối chiếu với trang doanh nghiệp và ngày đăng.',
+'Gợi học sinh nêu chi tiết thể hiện năng lực của Lan. Tránh gắn một phẩm chất với giới tính.',
+'Cho học sinh chọn theo sở thích, sau đó thử một lựa chọn khác. Đây là gợi ý trải nghiệm, không phải trắc nghiệm xác định nghề.',
+'Cho các nhóm quan sát hình và thảo luận trước khi chọn. Mỗi câu đúng ở lần chọn đầu được 1 điểm. Chọn làm lại để tổ chức lượt mới.',
+'Cho học sinh ghi nhanh hai hướng, ba nhóm nghề và một ví dụ. Có thể dừng ở trang này để chép bài.',
+'Giao hồ sơ một trang bằng giấy hoặc tệp số cho tiết sau. Đánh giá nghề và lí do, kế hoạch rèn luyện, nguồn có thể kiểm tra.'
+];
+let i=0,previousFocus;
+function openBox(title,html){previousFocus=document.activeElement;overlay.hidden=false;$('box').innerHTML='<div class="spread"><h2>'+title+'</h2><button onclick="closeBox()">Đóng ×</button></div>'+html;$('box').querySelector('button').focus()}
+function closeBox(){overlay.hidden=true;if(previousFocus)previousFocus.focus()}
+function menu(){openBox('Mục lục · 45 phút','<div class="menu">'+titles.map((t,n)=>'<button class="'+(n===i?'selected':'')+'" onclick="closeBox();go('+n+')">'+String(n+1).padStart(2,'0')+' &nbsp;'+t+'</button>').join('')+'</div><div class="spread"><span class="small">← → chuyển trang · F toàn màn hình · G gợi ý · Esc đóng</span><button onclick="resetAsk()">Dạy lại từ đầu</button></div>')}
+function resetAsk(){openBox('Bắt đầu một lớp mới?','<p>Điểm, lựa chọn và kết quả mô phỏng của lượt này sẽ được xoá.</p><button class="pri" onclick="restart()">Bắt đầu lại</button>')}
+function guide(){openBox('Trang '+(i+1)+' · '+times[i]+' phút','<p>'+hints[i]+'</p><div class="note">Thời lượng dự kiến đến hết trang này: '+times.slice(0,i+1).reduce((a,b)=>a+b,0)+'/45 phút. Dùng mục lục để chuyển nhanh hoặc bắt đầu lớp mới.</div>')}
+function btn(label,action,c=''){return '<button class="'+c+'" onclick="'+action+'">'+label+'</button>'}
+function title(sub,head){return '<div class="eyebrow">'+sub+'</div><h2>'+head+'</h2>'}
+function card(t,p,c='lilac',art=''){return '<div class="card '+c+'">'+art+'<h3>'+t+'</h3><p>'+p+'</p></div>'}
+function note(t){return '<div class="note">'+t+'</div>'}
+
+function picture(n){let shape=[
+'<rect x="25" y="16" width="170" height="100" rx="9" fill="#333770"/><path d="M25 116L5 136H215L195 116Z" fill="#aaa2fb"/><path d="M79 46L55 66L79 86M141 46L165 66L141 86M120 39L100 93" stroke="#8effdf" stroke-width="9"/>',
+'<path d="M110 68V98M40 114V92H180V114" stroke-width="7"/><rect x="50" y="9" width="120" height="64" rx="10" fill="#47c4b3"/><path d="M51 40H169M72 25H81M72 56H81"/><path d="M14 109h52v30H14zM84 109h52v30H84zM154 109h52v30H154z" fill="white"/>',
+'<rect x="23" y="17" width="165" height="120" rx="12" fill="#fff"/><circle cx="68" cy="51" r="16" fill="#ffbf46"/><path d="M36 117L87 74L111 98L137 65L174 117Z" fill="#67d6c3"/><path d="M120 84L189 6L207 23L139 99L113 106Z" fill="#ff9467"/>',
+'<ellipse cx="110" cy="111" rx="65" ry="25" fill="#66dcca"/><path d="M45 35V111M175 35V111"/><ellipse cx="110" cy="72" rx="65" ry="25" fill="#89edda"/><ellipse cx="110" cy="35" rx="65" ry="25" fill="#fff"/>',
+'<rect x="15" y="8" width="190" height="132" rx="10" fill="white"/><path d="M15 38H205M32 23H39M52 23H59"/><path d="M31 55H98V121H31Z" fill="#ffb85b"/><path d="M115 63H185M115 83H172M115 103H160"/>',
+'<path d="M28 10V133H202"/><path d="M48 124V89H72V124M93 124V66H117V124M138 124V38H162V124" fill="#a397ff"/><circle cx="159" cy="54" r="39" fill="#ffffff88"/><path d="M187 85L208 110" stroke-width="12"/>'][n];
+return '<div class="picture"><svg viewBox="0 0 220 150" fill="none" stroke="#192149" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+shape+'</svg></div>'}
+// Mỗi sao là một lượt ghi điểm có số thứ tự riêng trong phiên.
+let pickup=true;let unit=10,events=[],server=new Set(),online=true,theme=0,suit=0,big=true,before=false,jump=0,frame,stamp=0;
+const palettes=[['#151743','#623aa1','#42348f','#272560','#84f6dc'],['#073966','#2daba7','#177e95','#135574','#b3ffaf'],['#492060','#f58c61','#ad4970','#632952','#ffcf8e']];
+const suits=['#69ffde','#ff8b6d','#d7baff'];
+function total(){return events.reduce((s,e)=>s+e,0)}
+function machine(){return '<div class="screen"><canvas id="game" width="720" height="416" aria-label="Trò chơi Trạm sao, rô-bốt nhặt sao trên hành tinh"></canvas><div class="caption"><span id="count"></span>'+btn(i===5&&!pickup?'Thử nhảy ↑':'Nhặt sao ↑','collect()')+'</div></div>'}
+function collect(){
+ if(!$('game')||!overlay.hidden)return;
+ if(before){before=false;render()}
+ jump=performance.now();if(i===5&&!pickup){$('calc').textContent='Không chạm sao nên điểm vẫn là '+total()+'.';return}events.push(unit);if(online)server.add(events.length);
+ refresh()
+}
+function refresh(){
+ save();
+ if($('count'))$('count').textContent=events.length+' sao  ·  +'+unit+' điểm / sao';
+ if($('calc'))$('calc').textContent=events.length? (total()-events[events.length-1])+' + '+events[events.length-1]+' = '+total()+' điểm':'Chưa nhặt sao. Điểm ban đầu là 0.';
+ if($('local')){
+ $('local').textContent=total();$('waiting').textContent=events.length-server.size;
+ $('remote').textContent=events.reduce((s,e,k)=>s+(server.has(k+1)?e:0),0);
+ $('sync').textContent=online?'Đã đồng bộ '+server.size+' lượt.':'Đang lưu tạm trên máy chơi. Nhặt thêm sao rồi kết nối lại.'}
+}
+function network(){online=!online;if(online)events.forEach((e,k)=>server.add(k+1));render()}
+function replay(){if(!online)return toast('Hãy kết nối lại trước khi gửi.');if(!events.length)return toast('Nhặt một sao để có dữ liệu.');server.add(events.length);refresh();$('sync').textContent='Đã nhận lượt số '+events.length+' trước đó. Máy chủ giữ nguyên tổng điểm.'}
+function resetScore(){events=[];server.clear();jump=0;refresh()}
+function draw(now){
+ const canvas=$('game');if(!canvas)return;frame=requestAnimationFrame(draw);
+ if(now-stamp<30)return;stamp=now;
+ const c=canvas.getContext('2d'),t=now/1000,p=palettes[before?0:theme],a=before?suits[0]:suits[suit],j=jump?Math.min(1,(now-jump)/550):1;
+ function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+ function label(s,x,y,size,color){c.font='bold '+size+'px Arial';c.fillStyle=color;c.fillText(s,x,y)}
+ let sky=c.createLinearGradient(0,0,0,345);sky.addColorStop(0,p[0]);sky.addColorStop(1,p[1]);rect(0,0,720,416,sky);
+ for(let k=1;k<80;k++){let x=k*257%720,y=k*k*29%260;c.globalAlpha=.62+.35*Math.sin(t*2+k);rect(x,y,k%3+1,k%3+1,'white');if(k%7===0){rect(x-4,y,11,3,'white');rect(x,y-4,3,11,'white')}}c.globalAlpha=1;
+ for(let y=-62;y<63;y+=4){let dx=Math.floor(Math.sqrt(4000-y*y)/4)*4;rect(562-dx,154+y,dx*2,4,y>0&&y%16===0?p[1]:'#ffcc8a')}
+ for(let k=0;k<2;k++)for(let x=0;x<720;x+=8){let y=238+k*49+Math.sin(x/52+2*k)*32+Math.sin(x/23+1)*13;rect(x,y,8,350-y,p[2+k])}
+ for(let x=0;x<720;x+=40){rect(x,335,40,90,'#151834');rect(x,334,40,9,p[4]);rect(x,344,39,10,p[2]);rect(x+(x%3)*9,365+(x%7)*5,10,6,p[3])}
+ function star(x,y,u){['0001000','0011100','1111111','0111110','0111110','0100010'].forEach((r,b)=>r.split('').forEach((v,h)=>{if(+v)rect(x+h*u,y+b*u,u,u,b<3?'#ffec7e':'#ffb732')}))}
+ [70,438,604].forEach((x,k)=>{rect(x,301-k%2*44,90,15,p[3]);rect(x,297-k%2*44,90,6,p[4]);star(x+31,244-k%2*44+Math.sin(t*3+k)*6,4)});
+ let y=244-Math.sin(j*Math.PI)*(i===5&&!pickup?32:105);
+ if((i===5&&!pickup)||j<.43||j>.82)star(247,120+6*Math.sin(t*3),7);
+ if(!(i===5&&!pickup)&&j>=.43&&j<1)label('+'+unit,245,120-j*42,35,'#ffe26a');
+ let bot=['00001100000','00001000000','01111111110','11111111111','11222222211','11223223211','11222222211','01111111110','00111111000','10114411010','10111111010','00110011000','01110011100'];
+ bot.forEach((r,b)=>r.split('').forEach((v,h)=>{if(+v)rect(232+h*7,y+b*7,7,7,['',a,'#141936','#fff','#ffbf43'][v])}));
+ rect(20,18,215,55,'#131a40');star(31,33,4);label('TRẠM SAO',72,55,26,'white');
+ let large=before||big;rect(455,18,245,55,large?'#131a40':'#646483');label('ĐIỂM  '+total(),476,55,large?31:18,large?'#ffdf68':'#8d8da6');
+ label(online?'●  Đã kết nối':'●  Mất kết nối',24,397,21,online?'#8df4d9':'#ffb290');
+}
+function choose(field,vals,label,cur){return '<div class="field">'+label+'<div class="row">'+vals.map((s,k)=>btn(s,field+'='+k+';before=false;render()',k===cur?'selected':'')).join('')+'</div></div>'}
+function lab(n){
+ let controls=[
+ '<h3>Luật tính điểm</h3><div class="field">Chạm sao?<div class="row">'+btn('Có','pickup=true;render()',pickup?'selected':'')+btn('Không','pickup=false;render()',!pickup?'selected':'')+'</div></div><pre>if (chamSao) {\n  diem = diem + <b>'+unit+'</b>;\n}</pre><div class="row">'+[5,10,20].map(v=>btn('+'+v,'unit='+v+';render()',unit===v?'selected':'')).join('')+btn('Về 0','resetScore()')+'</div>'+note('<b id="calc"></b>'),
+ '<div class="spread"><h3>Máy chủ mô phỏng</h3>'+btn(online?'Ngắt mạng':'Kết nối lại','network()','pri')+'</div><div class="flow"><div>Máy chơi<b id="local"></b>điểm</div><span class="link '+(!online?'off':'')+'">'+(online?'→':'×')+'</span><div>Chờ gửi<b id="waiting"></b>lượt</div><span class="link">→</span><div>Máy chủ<b id="remote"></b>điểm</div></div>'+btn('Gửi lại lượt cuối','replay()')+note('<span id="sync" role="status"></span>'),
+ '<h3>Xưởng giao diện</h3>'+choose('theme',['Đêm','Biển','Chiều'],'Bối cảnh',theme)+choose('suit',suits.map((v,k)=>'<i class="swatch" style="background:'+v+'"></i>'+['Ngọc','Cam','Tím'][k]),'Rô-bốt',suit)+choose('big',['Mờ','Rõ'],'Bảng điểm',+big)+btn(before?'Xem bản vừa sửa':'So với bản gốc','before=!before;render()','dark')+note(before?'Đang xem bản gốc.':big?'Chữ lớn, sáng trên nền tối giúp đọc điểm từ cuối lớp.':'Hãy đứng xa màn hình. Em có đọc được điểm không?')
+ ];
+ return title('Mô phỏng 0'+(n+1)+' / 03  ·  Trạm sao',['Thay một con số, thử lại trò chơi','Mất mạng, điểm có bị mất không?','Làm thế nào để người chơi dễ quan sát?'][n])+'<div class="lab"><div>'+machine()+'<p class="muted">'+['Chọn điều kiện và mức điểm rồi nhấn ↑ để thử.','Ngắt mạng → nhặt hai sao → kết nối lại → thử gửi lại.','Thay màu, so sánh độ rõ rồi thử nhặt một ngôi sao.'][n]+'</p></div><div class="panel">'+controls[n]+'</div></div>'
+}
+const roles=['Lập trình viên','Quản trị viên hệ thống','Nhà thiết kế đồ hoạ'];
+const groups=['Phân tích và phát triển phần mềm','Cơ sở dữ liệu và mạng máy tính','Thiết kế đồ hoạ và truyền thông đa phương tiện'];
+const task=['Viết luật tính điểm, kiểm tra va chạm và sửa lỗi.','Theo dõi máy chủ, sao lưu dữ liệu và xử lí khi kết nối gián đoạn.','Vẽ nhân vật, phối màu và bố trí thông tin trên màn hình.'];
+const product=['Trò chơi tính đúng điểm mỗi lần rô-bốt nhặt sao.','Hệ thống hoạt động ổn định, dữ liệu được bảo vệ.','Bộ hình nhân vật và giao diện trò chơi dễ nhìn.'];
+function catalog(){
+ const jobs=[
+ ['Lập trình ứng dụng','Phát triển web và truyền thông đa phương tiện','Phân tích và thiết kế hệ thống','Phát triển phần mềm'],
+ ['Thiết kế cơ sở dữ liệu','Quản trị cơ sở dữ liệu','Khoa học dữ liệu','Bảo mật máy tính','Quản trị hệ thống'],
+ ['Thiết kế trò chơi máy tính','Nghệ sĩ kĩ thuật số','Thiết kế đồ hoạ','Thiết kế đa phương tiện','Thiết kế trang web']];
+ openBox('14 nghề trong Hình 17.1','<div class="cards catalog">'+jobs.map((list,k)=>'<div class="card '+['lilac','lilac','mint'][k]+'"><b class="pill">'+(k===2?'Tin học ứng dụng':'Khoa học máy tính')+'</b><h3>'+groups[k]+'</h3>'+list.map(name=>'<p>• '+name+'</p>').join('')+'</div>').join('')+'</div><span class="small">Theo SGK Tin học 9, Kết nối tri thức với cuộc sống, trang 88. Tên nghề được viết gọn.</span>')
+}
+function profession(n){return title('Nhóm nghề 0'+(n+1)+' / 03',groups[n])+'<div class="cards two">'+card(roles[n],task[n],['lilac','mint','gold'][n],picture(n))+'<div class="stack"><div class="panel"><span class="eyebrow">Kết quả công việc</span><p>'+product[n]+'</p></div><div class="panel"><span class="eyebrow">Kĩ năng cần rèn</span><p>'+['Suy luận logic, chia vấn đề thành từng bước, kiên trì thử và sửa.','Quan sát, tìm nguyên nhân sự cố, phối hợp và làm việc cẩn thận.','Quan sát, sáng tạo, lắng nghe góp ý của người dùng.'][n]+'</p></div>'+btn('Vào mô phỏng  →','go(i+1)','pri')+'</div></div>'+note(['Rô-bốt nhặt một ngôi sao nhưng điểm vẫn là 0. Em sẽ kiểm tra điều gì?','Vì sao điểm trên máy chơi có thể khác điểm trên bảng xếp hạng?','Một trò chơi đẹp nhưng khó đọc điểm có dễ chơi không?'][n])}
+let reveals=[false,false,false],picked={},q=0,answers=[];
+const quiz=[
+[0,'Tôi viết lệnh để nhân vật nhảy khi người chơi nhấn phím.',[roles[0],roles[1],roles[2]],0,'Phân tích và phát triển phần mềm · KHMT'],
+[1,'Tôi theo dõi máy chủ và xử lí sự cố khi người chơi mất kết nối.',[roles[2],roles[1],'Nhà khoa học dữ liệu'],1,'Cơ sở dữ liệu và mạng máy tính · KHMT'],
+[2,'Tôi vẽ nhân vật, chọn màu sắc và thiết kế áp phích trò chơi.',[roles[1],roles[0],roles[2]],2,'Thiết kế đồ hoạ và truyền thông đa phương tiện · THƯD'],
+[3,'Tôi phân quyền truy cập và sao lưu bảng dữ liệu người chơi.',['Nhà quản trị cơ sở dữ liệu','Nhà thiết kế trang web','Nghệ sĩ kĩ thuật số'],0,'Cơ sở dữ liệu và mạng máy tính · KHMT'],
+[4,'Tôi chọn kiểu chữ, vị trí các nút và bố cục trang giới thiệu trò chơi.',['Nhà khoa học dữ liệu','Nhà thiết kế trang web',roles[1]],1,'Thiết kế đồ hoạ và truyền thông đa phương tiện · THƯD'],
+[5,'Tôi phân tích hàng nghìn lượt chơi để tìm màn có nhiều người bỏ cuộc nhất.',[roles[2],'Nhà thiết kế trang web','Nhà khoa học dữ liệu'],2,'Cơ sở dữ liệu và mạng máy tính · KHMT']
+];
+function options(items,key,correct,mode){
+ return '<div class="stack">'+items.map((s,k)=>btn('<span class="letter">'+'ABCD'[k]+'</span>'+s,mode?'answer('+k+')':'picked[i]='+k+';render()','opt '+(key===undefined?'':correct<0?(key===k?'selected':''):k===correct&&(mode||key===k)?'ok':k===key?'bad':''))).join('')+'</div>'
+}
+function poll(tag,head,scene,items,correct,feedback){
+ let x=picked[i];
+ return title(tag,head)+'<div class="cards two"><div class="card lilac"><h3>'+scene[0]+'</h3><p>'+scene[1]+'</p><p>'+scene[2]+'</p></div><div>'+options(items,x,correct,false)+'</div></div>'+note(x===undefined?'Hãy thảo luận theo cặp rồi chọn một phương án.':(x===correct?'Đúng rồi! ':'Thử nghĩ lại. ')+feedback[x])}
+function answer(k){if(answers[q]===undefined){answers[q]=k;render()}}
+function test(){
+ let score=answers.filter((a,k)=>a===quiz[k][3]).length;
+ if(q===6)return title('Tổng kết trò chơi','Đúng '+score+' / 6 câu')+'<div class="cards two">'+quiz.map((v,k)=>'<div class="line '+(answers[k]===v[3]?'ok':'bad')+'">'+(answers[k]===v[3]?'✓':'↻')+' &nbsp; '+v[2][v[3]]+'</div>').join('')+'</div>'+note('Dấu ↻ là nghề cần ôn thêm. Hãy nêu một sản phẩm của nghề đó.')+'<p>'+btn('Chơi lại','q=0;answers=[];render()','pri')+'</p>';
+ let v=quiz[q],a=answers[q];
+ return title('Đoán nghề qua hình  ·  '+(q+1)+' / 6  ·  Đúng '+score,'Tôi làm nghề gì?')+'<div class="cards two">'+card('',v[1],['lilac','mint','gold'][q%3],picture(v[0]))+'<div>'+options(v[2],a,v[3],true)+'</div></div>'+note(a===undefined?'Chọn một đáp án. Mỗi câu đúng được 1 điểm.':'<div class="spread"><span><b>'+(a===v[3]?'Chính xác!':'Đáp án '+ 'ABC'[v[3]]+'.')+'</b> '+v[4]+'</span>'+btn(q===5?'Xem kết quả':'Câu tiếp →','q++;render()','pri')+'</div>')}
+function explore(n){
+ let x=picked[i],business=n===11;
+ let items=business?['Bệnh viện','Ngân hàng','Trường học','Siêu thị']:['Giải bài toán, tìm quy luật','Tìm nguyên nhân sự cố','Vẽ, phối màu, làm video'];
+ let info=business?[
+ ['Quản trị hồ sơ bệnh án','Phân quyền để bác sĩ tra cứu đúng hồ sơ và bảo vệ thông tin người bệnh.','bệnh viện tuyển quản trị cơ sở dữ liệu'],
+ ['Bảo mật giao dịch','Theo dõi cảnh báo để phát hiện giao dịch bất thường.','ngân hàng tuyển nhân viên an toàn thông tin'],
+ ['Vận hành lớp học trực tuyến','Quản lí tài khoản, hỗ trợ học sinh tham gia lớp học.','trường học tuyển quản trị hệ thống'],
+ ['Phát triển phần mềm bán hàng','Viết chức năng tính tiền và cập nhật số lượng hàng trong kho.','siêu thị tuyển lập trình viên']]:
+ [[groups[0],'Thử viết chương trình tính điểm cho 5 lượt chơi.','Kết quả có đúng khi không nhặt được sao nào?'],[groups[1],'Thử vẽ đường đi của điểm từ máy chơi đến máy chủ.','Nếu mất kết nối, dữ liệu chờ ở đâu?'],[groups[2],'Thử vẽ hai phiên bản nút Bắt đầu.','Bạn của em nhận ra nút nào nhanh hơn?']];
+ return title(business?'Ứng dụng trong đời sống':'Khám phá bản thân',business?'Ở đâu cần người làm tin học?':'Em thích trải nghiệm nào nhất?')+'<div class="cards two"><div>'+options(items,x,-1,false)+'</div><div class="card mint">'+(x===undefined?'<h3>'+(business?'Chọn một nơi làm việc':'Chọn một sở thích')+'</h3><p>'+(business?'Theo em, người làm tin học ở đó sẽ đảm nhiệm việc gì?':'Em có thể thử nhiều vai trò trước khi quyết định mình thích nghề nào.')+'</p>':'<h3>'+info[x][0]+'</h3><p>'+info[x][1]+'</p><p><b>'+(business?'Từ khoá gợi ý':'Tự kiểm tra')+'</b><br>'+info[x][2]+'</p>')+'</div></div>'+note(business?'Tìm trên website doanh nghiệp. Đọc ngày đăng, nhiệm vụ và yêu cầu. Các tình huống trên là ví dụ minh hoạ.':'Sở thích là điểm bắt đầu. Hãy thử làm, nhận góp ý và tự đánh giá khả năng của mình.')}
+function page(){
+ switch(i){
+ case 0:return '<div class="layout hero"><div><div class="eyebrow">Chủ đề 6 &nbsp; / &nbsp; Hướng nghiệp</div><h1>Tin học và<br><em>thế giới<br>nghề nghiệp</em></h1><p>Ai đứng sau một trò chơi?</p>'+btn('Khám phá ngay  →','go(1)','pri')+'</div>'+machine()+'</div>';
+ case 1:return title('Khởi động  ·  Nhấn từng thẻ để khám phá','Một trò chơi cần những ai?')+'<div class="cards">'+[0,1,2].map(k=>'<button class="card '+['lilac','mint','gold'][k]+'" onclick="reveals['+k+']=!reveals['+k+'];render()">'+picture(k)+'<h3>'+['Khoa','Minh','An'][k]+'</h3><p>'+['Tớ viết kịch bản và lập trình trò chơi.','Tớ đưa trò chơi lên mạng và theo dõi hoạt động.','Tớ vẽ nhân vật, trang phục và phong cảnh.'][k]+'</p><p class="pill">'+(reveals[k]?roles[k]:'Đoán nghề  +')+'</p></button>').join('')+'</div>'+note('Nếu chỉ có mã chương trình, người chơi đã nhìn thấy nhân vật và chơi trực tuyến được chưa?');
+ case 2:return title('Mục tiêu bài học','Ba câu hỏi dẫn đường')+'<div class="cards">'+[0,1,2].map(k=>card(['Có những nghề nào?','Họ làm gì?','Em thích nghề nào?'][k],['Phân biệt hai hướng và nhận diện ba nhóm nghề.','Tìm công việc cụ thể và kết quả của mỗi nghề.','Liên hệ với sở thích, khả năng và điều em muốn học thêm.'][k],['mint','lilac','gold'][k],'<span class="num">0'+(k+1)+'</span>')).join('')+'</div>'+note('Thử phân biệt: “vẽ nhân vật” và “bộ hình nhân vật” — đâu là công việc, đâu là sản phẩm?');
+ case 3:return title('Hình 17.1  ·  SGK trang 88','Hai hướng nghề nghiệp trong tin học')+'<div class="cards two">'+card('Khoa học máy tính · KHMT','Nghiên cứu thông tin, thuật toán và cách xử lí thông tin.<br><br><b>Ví dụ</b> · Lập trình chức năng tìm kiếm trên trang web.','lilac')+card('Tin học ứng dụng · THƯD','Dùng công cụ số để giải quyết các vấn đề thực tế.<br><br><b>Ví dụ</b> · Thiết kế bố cục và hình ảnh cho trang web.','mint')+'</div><p><b>Vẽ nhân vật bằng phần mềm đồ hoạ thuộc hướng nào?</b></p><p>'+btn('Khoa học máy tính','picked[i]=0;render()',picked[i]===0?'bad':'')+' '+btn('Tin học ứng dụng','picked[i]=1;render()',picked[i]===1?'ok':'')+' &nbsp; '+(picked[i]===1?'Đúng! Em dùng công cụ số để tạo hình ảnh.':picked[i]===0?'Em đang dùng công cụ hay viết thuật toán?':'')+'</p>';
+ case 4:case 6:case 8:return profession((i-4)/2);
+ case 5:case 7:case 9:return lab((i-5)/2);
+ case 10:return title('Kết nối kiến thức  ·  Hình 17.1','Một sản phẩm, ba nhóm nghề')+[0,1,2].map(k=>'<div class="line">'+picture(k)+'<strong>'+roles[k]+'</strong><div style="flex:1">'+groups[k]+'<div class="muted">'+product[k]+'</div></div><span class="pill">'+(k===2?'THƯD':'KHMT')+'</span></div>').join('')+note('<div class="spread"><span>Nếu điểm bị mất sau khi kết nối lại, em sẽ trao đổi với ai trước?</span>'+btn('Xem 14 nghề','catalog()','pri')+'</div>');
+ case 11:case 14:return explore(i);
+ case 12:return poll('Tìm hiểu nghề  ·  Kiểm chứng thông tin','Có nên tin ngay gợi ý của AI?',['Tình huống giả định','AI gợi ý “Vị trí này bắt buộc biết lập trình”.','Tin của ngân hàng chỉ ghi “Sao lưu dữ liệu và phân quyền truy cập”.'],['Chắc chắn phải biết lập trình.','Chắc chắn không cần lập trình.','Chưa đủ căn cứ. Cần xem yêu cầu tuyển dụng.'],2,['Tin chưa nêu yêu cầu này.','Không thấy thông tin chưa có nghĩa là không cần.','Đọc tin gốc và ngày đăng. AI có thể gợi ý, con người cần kiểm tra và quyết định.']);
+ case 13:return poll('Bình đẳng giới','Ai có thể làm nghề kiểm thử?',['Lan thử chơi Trạm sao','Khi mạng trở lại, Lan thấy điểm tăng hai lần. Bạn ghi từng thao tác để nhóm lập trình tìm và sửa lỗi.','Một bạn nói “Chỉ con trai mới kiểm thử tốt”.'],['Đồng ý vì con trai chơi game giỏi hơn.','Không đồng ý. Ai cũng có thể rèn kĩ năng quan sát và mô tả lỗi.','Chỉ con gái mới đủ cẩn thận.'],1,['Chơi giỏi khác với phát hiện và mô tả lỗi.','Lan đã giúp nhóm tái hiện lỗi. Năng lực này có thể rèn luyện ở mọi giới.','Cẩn thận là kĩ năng ai cũng có thể rèn.']);
+ case 15:return test();
+ case 16:return '<div class="summary">'+title('Ghi vở  ·  Bài 17','Tin học và thế giới nghề nghiệp')+'<div class="cards two">'+card('Khoa học máy tính','Nghiên cứu thông tin, thuật toán và cách xử lí thông tin.','lilac')+card('Tin học ứng dụng','Dùng công cụ số để giải quyết các vấn đề thực tế.','mint')+'</div><p></p>'+groups.map((s,k)=>'<div class="line"><strong>'+s+'</strong><div>'+['Lập trình viên viết mã tạo ra phần mềm.','Quản trị viên giữ cho hệ thống hoạt động ổn định.','Nhà thiết kế tạo hình ảnh, áp phích và video.'][k]+'</div></div>').join('')+note('• Việc làm tin học có ở công ty công nghệ, bệnh viện, trường học, ngân hàng.<br>• Tìm hiểu qua máy tìm kiếm, website doanh nghiệp hoặc AI. Kiểm tra lại nguồn.<br>• Cả nam và nữ đều có thể chọn nghề theo <b>sở thích, năng lực và nhu cầu của mình.</b><br>• Chủ động học tập, rèn kiến thức và kĩ năng phù hợp với nghề em quan tâm.')+'</div>';
+ case 17:return title('Vận dụng  ·  Chuẩn bị tiết tiếp theo','Hồ sơ nghề nghiệp của em')+'<div class="cards two"><div class="card lilac"><span class="eyebrow">Sản phẩm cá nhân</span><h2>Một nghề em muốn thử</h2><p>Trình bày trên một trang giấy hoặc một trang chiếu. Chọn một việc em có thể bắt đầu trong tháng tới.</p><p>'+btn('Xem lại ba nhóm nghề','go(10)')+'</p></div><div class="stack">'+['Tên nghề và định hướng nào?','Trải nghiệm nào khiến em thích nghề đó?','Em muốn rèn ba kiến thức hoặc kĩ năng nào?','Em sẽ làm gì để biết mình tiến bộ?','Em đã tham khảo nguồn nào?'].map((s,k)=>'<div class="line tight"><span class="letter">'+(k+1)+'</span>'+s+'</div>').join('')+'</div></div>'+note('Hôm nay em sử dụng công nghệ. Ngày mai em có thể là người tạo ra công nghệ.');
+ }}
+// Chỉ lưu trạng thái bài giảng trong thẻ hiện tại. Vẫn hoạt động khi bộ nhớ bị chặn.
+const sessionKey='tin9-b17-lesson-1';
+function save(){
+ try{sessionStorage.setItem(sessionKey,JSON.stringify({i,unit,events,online,received:server.size,theme,suit,big,pickup,reveals,picked,q,answers}))}catch(e){}
+}
+function resume(){
+ try{
+ const d=JSON.parse(sessionStorage.getItem(sessionKey));
+ const range=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
+ if(!d||!range(d.i,17)||![5,10,20].includes(d.unit)||!Array.isArray(d.events)||!d.events.every(v=>[5,10,20].includes(v))||!range(d.received,d.events.length)||!range(d.theme,2)||!range(d.suit,2)||!range(d.q,6)||!Array.isArray(d.answers)||d.answers.length<d.q||!d.answers.every(k=>range(k,2))||!Array.isArray(d.reveals)||!d.picked||typeof d.picked!=='object')return;
+ i=d.i;unit=d.unit;events=d.events;online=!!d.online;theme=d.theme;suit=d.suit;big=!!d.big;pickup=!!d.pickup;
+ reveals=d.reveals;picked=d.picked;q=d.q;answers=d.answers;
+ for(let id=1;id<=d.received;id++)server.add(id)
+ }catch(e){}
+}
+function restart(){
+ closeBox();unit=10;events=[];server.clear();online=true;theme=0;suit=0;big=true;pickup=true;reveals=[false,false,false];picked={};answers=[];q=0;go(0)
+}
+function render(){
+ jump=0;
+ $('next').textContent=i===17?'Mục lục ☰':i===15&&q<6?'Bỏ qua trò chơi →':'Tiếp theo →';
+ cancelAnimationFrame(frame);view.innerHTML=page();refresh();
+ if($('game')){stamp=0;frame=requestAnimationFrame(draw)}
+}
+function go(n){
+ clearTimeout(toastId);$('toast').textContent='';
+ if(n===18){menu();return}
+ if(n<0||n>17)return;
+ i=n;before=false;jump=0;$('back').disabled=!i;$('counter').textContent=String(i+1).padStart(2,'0')+' / 18';
+ $('dots').innerHTML=titles.map((t,k)=>'<button title="'+t+'" aria-label="'+t+'" class="'+(k<i?'done':k===i?'active':'')+'" onclick="go('+k+')"><i></i></button>').join('');
+ $('bar').style.width=(i+1)*100/18+'%';render()
+}
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ let key=e.key.toLowerCase();
+ if(!overlay.hidden){if(key==='escape')closeBox();if(key==='tab'){let a=$('box').querySelectorAll('button');if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a[a.length-1].focus()}else if(!e.shiftKey&&document.activeElement===a[a.length-1]){e.preventDefault();a[0].focus()}}return}
+ if(key==='arrowright'||key==='pagedown'){if(i===15&&q<6){if(answers[q]!==undefined){q++;render()}else toast('Chọn đáp án hoặc nhấn Bỏ qua trò chơi.')}else go(i+1)}
+ else if(key==='arrowleft'||key==='pageup')go(i-1);
+ else if(key==='home')go(0);else if(key==='end')go(17);
+ else if(key==='g')guide();else if(key==='m')menu();else if(key==='f')fullScreen();
+ else if(key==='arrowup'&&$('game'))collect();else return;
+ e.preventDefault()
+});resume();go(i);
+</script></body></html>
