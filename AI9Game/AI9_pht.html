@@ -734,6 +734,17 @@ async function commitExisting(ref,change){
  return await timed(ref.transaction(change,undefined,false));
  }finally{ref.off('value',keep)}
 }
+// Firebase transaction snapshots may contain a local estimate for ServerValue.TIMESTAMP.
+async function commitReview(ref,change){
+ const tx=await commitExisting(ref,change);
+ if(!tx.committed)return tx;
+ const expected=tx.snapshot.val();
+ const snapshot=await timed(ref.get());
+ const actual=snapshot.val();
+ if(['studentUid','teacherUid','teacherEmail','level','score','comment'].some(k=>expected?.[k]!==actual?.[k]))
+  fail('Đánh giá vừa thay đổi. Hãy cập nhật danh sách trước khi tiếp tục.');
+ return {committed:true,snapshot};
+}
 async function read(ref){return (await timed(ref.once('value'))).val()}
 $('ok').onclick=()=>{
  $('confirm').close();
@@ -874,7 +885,7 @@ function receipt(x,v){
  const cls=correctedClass(v)||x.className||original.cls;
  const d={...original,cls};
  if(!visitor){$('send').disabled=true;$('send').textContent='Đã nộp bài'}
- add(box,'h3',label(d),'notice wrap');add(box,'p',(x.revision>1?'Đã nộp lại lúc ':'Đã nộp lúc ')+new Date(x.revision>1?x.updatedAt:x.submittedAt).toLocaleString('vi-VN'));
+ add(box,'h3',label(d),'notice wrap');add(box,'strong',versionLabel(x));add(box,'p',(x.revision>1?'Đã nộp lại lúc ':'Đã nộp lúc ')+new Date(x.revision>1?x.updatedAt:x.submittedAt).toLocaleString('vi-VN'));
  if(correctedClass(v))add(box,'p','Giáo viên đã cập nhật lớp của em thành '+cls+'.','sub');
  view(d.html,nameForFile(d));
  previousAnswers(box,d);
@@ -930,6 +941,7 @@ $('sourceBtn').onclick=()=>{
  if(!on)play();savePanel();
 };
 function closeWork(){
+ stopWatching();
  const last=selected;
  selected=null;sourceMode(false);view('','');
  document.body.classList.remove('inspecting');
@@ -1012,6 +1024,10 @@ async function refreshList(){
  try{await loadRows(true)}finally{refreshing=false}
 }
 // Build a separate snapshot so a refresh never clears the list during grading.
+function submissionRow(uid,x){
+ if(!x?.submitted||x.deletedAt||!check(x.state?.data,true))return null;
+ return {uid,data:{...x.state.data},originalClass:x.className||x.state.data.cls,requestId:x.requestId,revision:x.revision||1,submittedAt:x.revision>1?x.updatedAt:x.submittedAt||x.updatedAt,unread:true};
+}
 async function loadRows(auto=false){
  const version=++listVersion;
  const active=()=>version===listVersion&&(!auto||(!busy&&listVisible()));
@@ -1021,7 +1037,7 @@ async function loadRows(auto=false){
  const submitted=await read(path(teacher,'results'));
  if(!active())return;
  const all=Object.entries(submitted||{}).filter(([,x])=>x?.submitted&&!x.deletedAt);
- const incoming=all.filter(([,x])=>check(x.state?.data,true)).map(([uid,x])=>({uid,data:{...x.state.data},originalClass:x.className||x.state.data.cls,requestId:x.requestId,revision:x.revision||1,submittedAt:x.revision>1?x.updatedAt:x.submittedAt||x.updatedAt,unread:true}));
+ const incoming=all.map(([uid,x])=>submissionRow(uid,x)).filter(Boolean);
  // Limit concurrent requests and do not let a failed read block the class.
  let next=0,done=0;
  async function worker(){
@@ -1064,12 +1080,23 @@ async function loadRows(auto=false){
  }
 }
 function folded(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim()}
+function versionLabel(r){
+ const tag=typeof r.requestId==='string'?r.requestId.slice(-6).toUpperCase():'';
+ return 'Lần nộp '+(Number(r.revision)||1)+(tag?' · Mã lần nộp '+tag:'');
+}
 function workTime(r){return Number.isFinite(r.submittedAt)?new Date(r.submittedAt).toLocaleString('vi-VN'):'Chưa rõ thời gian'}
 function workName(d){return d.stt?d.cls+' · STT '+d.stt+' · '+d.name:d.cls+' · Nhóm '+d.team}
 function renderRows(){
  rows.sort((a,b)=>a.data.cls.localeCompare(b.data.cls)||(a.data.stt??a.data.team)-(b.data.stt??b.data.team)||b.submittedAt-a.submittedAt);
  const box=$('teacherRows');box.replaceChildren();
  const q=folded($('searchWork').value),status=$('statusFilter').value;
+ const studentKey=r=>r.data.cls+'-'+r.data.stt;
+ const seen=new Set(),duplicates=new Set();
+ for(const r of rows)if(r.data.stt){
+ const key=studentKey(r);
+ if(seen.has(key))duplicates.add(key);
+ seen.add(key);
+ }
  visibleRows=rows.filter(r=>{
  const d=r.data;
  if($('filter').value&&d.cls!==$('filter').value)return false;
@@ -1081,6 +1108,8 @@ function renderRows(){
  visibleRows.forEach(r=>{
  const row=add(box,'div','','work'),info=add(row,'div','');
  add(info,'strong',workName(r.data));add(info,'small',workTime(r));
+ add(info,'small',versionLabel(r),r.revision>1?'marked':'sub');
+ if(duplicates.has(studentKey(r)))add(info,'small','Trùng lớp và STT · Kiểm tra mã lần nộp','warn');
  add(row,'div',r.data.title);
  const state=r.unlocked?'Đã mở khóa':r.revision>1&&!r.review&&!r.unread&&!gradeDrafts.has(r.uid)?'Đã nộp lại':gradeDrafts.has(r.uid)?'Chưa gửi':r.unread?'Chưa tải điểm':r.review?(Number.isFinite(r.review.score)?r.review.score+'/10':'Đã chấm'):'Chưa chấm';
  add(row,'div',state,r.review?'marked':'sub');
@@ -1097,13 +1126,58 @@ function renderRows(){
 }
 $('searchWork').oninput=$('filter').onchange=$('statusFilter').onchange=()=>{renderRows();savePanel()};
 $('reload').onclick=()=>job(loadRows);
+let stopWatching=()=>{};
+function watchSubmission(r){
+ stopWatching();
+ if(!r.uid)return;
+ const ref=path(teacher,'results',r.uid);
+ let timer,closed=false;
+ function refresh(){
+ if(closed||selected!==r)return;
+ if(busy||$('classDialog').open){timer=setTimeout(refresh,400);return}
+ openGrade(r,!$('sourceText').hidden);
+ }
+ function changed(snapshot){
+ if(closed)return;
+ const x=snapshot.val();
+ if(x?.submitted&&!x.deletedAt&&x.requestId===r.requestId&&x.state?.data?.html===r.data.html)return;
+ clearTimeout(timer);
+ timer=setTimeout(refresh,0);
+ }
+ stopWatching=()=>{closed=true;clearTimeout(timer);ref.off('value',changed);stopWatching=()=>{}};
+ ref.on('value',changed,()=>{
+ if(!closed&&selected===r)msg('Mất kết nối với bài nộp. Hãy quay lại danh sách và mở lại bài.',true);
+ });
+}
 async function openGrade(r,source=false){
  if(!r)return;
  listVersion++;
- if(r.unread){
- const load=async()=>{try{await readMark(r)}catch{r.unread=true}};
- if(busy)await load();else await job(load);
+ if(!r.uid)return displayGrade(r,source);
+ async function load(){
+ const ref=path(teacher,'results',r.uid);
+ const latest=submissionRow(r.uid,(await timed(ref.get())).val());
+ if(!latest)fail('Không tìm thấy bài hợp lệ. Hãy cập nhật danh sách.');
+ const changed=r.requestId!==latest.requestId||r.data.html!==latest.data.html;
+ try{await readMark(latest)}catch{
+ latest.data.cls=r.data.cls;
+ latest.correction=r.correction;
  }
+ if(changed)gradeDrafts.delete(r.uid);
+ Object.assign(r,{unlocked:false,review:null,markStamp:null},latest);
+ displayGrade(r,source);
+ if(changed)msg('Đã mở bản mới của '+r.data.name+' · '+versionLabel(r)+'.');
+ }
+ async function checkedLoad(){
+ try{await load()}catch(error){
+ if(selected===r)closeWork();
+ if(error.local)throw error;
+ fail('Chưa tải được bản mới nhất. Hãy kiểm tra kết nối và mở lại bài.');
+ }
+ }
+ if(busy)return checkedLoad();
+ return job(checkedLoad);
+}
+function displayGrade(r,source){
  selected=r;const d=r.data;msg();sourceMode(false);view(d.html,nameForFile(d));
  document.body.classList.add('inspecting');
  $('teacherHome').hidden=true;
@@ -1113,7 +1187,7 @@ async function openGrade(r,source=false){
  $('prevWork').hidden=$('nextWork').hidden=index<0;
  $('backList').textContent=r.uid?'← Danh sách':'← Quay lại';
  $('viewTitle').textContent=label(d);
- $('submittedInfo').textContent=(r.uid?'Bài '+(index+1)+'/'+visibleRows.length+' · '+workTime(r):'Bài ngoại tuyến')+' · '+Math.ceil(new Blob([d.html]).size/1024)+' KB';
+ $('submittedInfo').textContent=(r.uid?versionLabel(r)+' · '+workTime(r):'Bài ngoại tuyến')+' · '+Math.ceil(new Blob([d.html]).size/1024)+' KB';
  $('viewer').scrollTop=0;
  $('submission').textContent=label(d);$('grading').hidden=false;$('grading').reset();
  $('editClass').hidden=!r.uid||!d.stt;
@@ -1131,7 +1205,7 @@ async function openGrade(r,source=false){
  $('markNotice').hidden=!r.unread;
  $('markNotice').textContent=r.unread?'Chưa đọc được điểm cũ của bài này. Có thể chấm nháp. Khi lưu, ứng dụng sẽ kiểm tra lại trước khi gửi.':'';
  if(source)sourceMode(true);else play();
- savePanel();
+ watchSubmission(r);savePanel();
  document.querySelector('.grid').scrollIntoView({block:'start'});
 }
 let classRow=null;
@@ -1167,7 +1241,7 @@ $('classForm').onsubmit=e=>{
  const oldClass=r.data.cls;
  const correction=target===r.originalClass?'':target;
  const ref=path(teacher,'reviews',r.uid);
- const changed=await commitExisting(ref,old=>{
+ const changed=await commitReview(ref,old=>{
  if((old?.updatedAt||null)!==r.markStamp||correctedClass(old)!==r.correction)return;
  const level=withClass(old?.level||'',correction);
  if(!level)return null;
@@ -1189,7 +1263,7 @@ $('classForm').onsubmit=e=>{
  const index=visibleRows.indexOf(r);
  $('prevWork').disabled=index<=0;$('nextWork').disabled=index<0||index>=visibleRows.length-1;
  $('prevWork').hidden=$('nextWork').hidden=index<0;
- $('submittedInfo').textContent=workTime(r)+' · '+Math.ceil(new Blob([r.data.html]).size/1024)+' KB';
+ $('submittedInfo').textContent=versionLabel(r)+' · '+workTime(r)+' · '+Math.ceil(new Blob([r.data.html]).size/1024)+' KB';
  }else renderRows();
  savePanel();
  msg('Đã chuyển '+r.data.name+' từ lớp '+oldClass+' sang lớp '+r.data.cls+'.');
@@ -1228,7 +1302,7 @@ $('unlock').onclick=()=>{
   level,
   updatedAt:firebase.database.ServerValue.TIMESTAMP
  };
- const changed=await commitExisting(ref,old=>{
+ const changed=await commitReview(ref,old=>{
  if((old?.updatedAt||null)!==r.markStamp||old?.level!==current?.level)return;
  return next;
  });
@@ -1268,7 +1342,7 @@ $('grading').onsubmit=e=>{
  try{
  const ref=path(teacher,'reviews',r.uid);
  if(r.requestId||r.correction){
- const tx=await commitExisting(ref,old=>(old?.updatedAt||null)===r.markStamp&&correctedClass(old)===r.correction?record:undefined);
+ const tx=await commitReview(ref,old=>(old?.updatedAt||null)===r.markStamp&&correctedClass(old)===r.correction?record:undefined);
  if(!tx.committed)fail('Trạng thái chấm đã thay đổi. Hãy tải lại danh sách.');
  r.markStamp=tx.snapshot.val().updatedAt;
  }else await timed(ref.set(record));
