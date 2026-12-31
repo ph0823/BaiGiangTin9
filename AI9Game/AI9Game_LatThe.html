@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Lật thẻ ngày Tết</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:19px}
+h1{margin:12px 0 4px;color:#ffd84d}
+p{margin:8px}
+#ban{display:grid;grid-template-columns:repeat(4,150px);gap:10px;justify-content:center;margin:12px}
+.the{height:96px;border:3px solid #f4c430;border-radius:10px;background:#b8221f;color:#ffd84d;font-size:21px;font-weight:bold;cursor:pointer}
+.the.mo{background:#fffaf0;color:#a01010}
+.the.xong{background:#ffe9a6;color:#5c0b0b;cursor:default}
+#moi{padding:10px 24px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+#tin{min-height:26px;font-weight:bold;color:#ffd84d}
+</style>
+</head>
+<body>
+<h1>Lật thẻ ngày Tết</h1>
+<p>Mỗi lượt lật 2 thẻ. Tìm đủ 8 cặp với ít lượt nhất. Số lượt: <b id="luot">0</b></p>
+<div id="ban"></div>
+<div id="tin"></div>
+<button id="moi">Chơi lại</button>
+<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
+<p><small><a style="color:#ffd84d" href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const TEN = ["Bánh chưng", "Hoa mai", "Hoa đào", "Lì xì", "Đèn lồng", "Câu đối", "Mâm ngũ quả", "Múa lân"];
+const $ = id => document.getElementById(id);
+let luot, cap, mo, khoa, hen;
+
+function batDau() {
+  clearTimeout(hen);
+  luot = 0; cap = 0; mo = []; khoa = false;
+  $("luot").textContent = 0; $("tin").textContent = ""; $("ban").innerHTML = "";
+  const bo = [...TEN, ...TEN];
+  for (let i = bo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bo[i], bo[j]] = [bo[j], bo[i]]; }
+  for (const ten of bo) {
+    const the = document.createElement("button");
+    the.className = "the"; the.textContent = "Tết"; the.dataset.ten = ten;
+    the.onclick = () => lat(the);
+    $("ban").append(the);
+  }
+}
+
+function lat(the) {
+  if (khoa || the.classList.contains("mo") || the.classList.contains("xong")) return;
+  the.classList.add("mo"); the.textContent = the.dataset.ten; mo.push(the);
+  if (mo.length < 2) return;
+  $("luot").textContent = ++luot;
+  const [a, b] = mo;
+  if (a.dataset.ten === b.dataset.ten) {
+    a.className = b.className = "the xong"; mo = [];
+    if (++cap === TEN.length) $("tin").textContent = "Hoàn thành sau " + luot + " lượt! Chúc mừng năm mới!";
+  } else {
+    khoa = true;
+    hen = setTimeout(() => { for (const t of mo) { t.className = "the"; t.textContent = "Tết"; } mo = []; khoa = false; }, 900);
+  }
+}
+$("moi").onclick = batDau;
+batDau();
+</script>
+</body>
+</html>

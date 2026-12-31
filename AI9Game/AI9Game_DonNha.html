@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Dọn nhà đón Tết</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
+h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
+p{margin:6px}
+a{color:#ffd84d}
+button.nut{padding:10px 24px;margin:6px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+#tin{min-height:28px;font-weight:bold;font-size:20px;color:#ffd84d}
+#nha{position:relative;width:800px;height:440px;margin:8px auto;border:4px solid #f4c430;overflow:hidden;user-select:none}
+#toi{position:absolute;inset:0;background:#2b2118;opacity:.65;pointer-events:none}
+.ban{position:absolute;width:64px;height:64px;cursor:pointer}
+.ban svg{pointer-events:none}
+</style>
+</head>
+<body>
+<h1>Dọn nhà đón Tết</h1>
+<p>Bấm chuột vào bụi và mạng nhện trước khi chúng biến mất. Mỗi vết bẩn được 1 điểm, chơi trong 30 giây.</p>
+<p>Điểm: <b id="diem">0</b> &nbsp; Thời gian: <b id="gio">30</b></p>
+<div id="nha">
+<svg width="800" height="440">
+<rect width="800" height="330" fill="#ffe2a8"/><rect y="330" width="800" height="110" fill="#b5723a"/>
+<rect x="60" y="60" width="170" height="150" fill="#9fdcf5" stroke="#8a4b1c" stroke-width="10"/><path d="M145 60V210M60 135H230" stroke="#8a4b1c" stroke-width="6"/>
+<rect x="330" y="40" width="50" height="190" fill="#d11515"/><rect x="530" y="40" width="50" height="190" fill="#d11515"/>
+<text x="355" y="105" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">Phúc</text><text x="355" y="175" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">Lộc</text>
+<text x="555" y="105" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">An</text><text x="555" y="175" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">Khang</text>
+<rect x="340" y="270" width="230" height="16" fill="#7a3f14"/><path d="M360 286V390M550 286V390" stroke="#7a3f14" stroke-width="12"/>
+<rect x="410" y="225" width="55" height="45" fill="#3f8f3a"/><path d="M437 225V270M410 247H465" stroke="#ffe9a6" stroke-width="4"/>
+<path d="M690 350V180M690 260L640 190M690 230L745 160" stroke="#6b3d1a" stroke-width="9" fill="none"/>
+<g fill="#ffd400"><circle cx="690" cy="170" r="14"/><circle cx="640" cy="185" r="14"/><circle cx="745" cy="155" r="14"/><circle cx="665" cy="215" r="11"/><circle cx="720" cy="195" r="11"/></g>
+<path d="M650 345H730L718 415H662Z" fill="#a33a1a"/>
+</svg>
+<div id="toi"></div>
+</div>
+<div id="tin"></div>
+<button class="nut" id="nut">Bắt đầu</button>
+<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
+<p><small><a href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const $ = id => document.getElementById(id);
+const BUI = '<svg viewBox="0 0 64 64"><g fill="#8d8578" stroke="#4d473e" stroke-width="2"><circle cx="22" cy="36" r="15"/><circle cx="42" cy="38" r="14"/><circle cx="32" cy="24" r="14"/></g></svg>';
+const NHEN = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0005"/><g stroke="#fff" stroke-width="2.5" fill="none"><path d="M32 2V62M2 32H62M11 11L53 53M53 11L11 53"/><circle cx="32" cy="32" r="11"/><circle cx="32" cy="32" r="21"/></g></svg>';
+let diem = 0, het = 0, chay = false, sinh = null, dem = null;
+
+function batDau() {
+  document.querySelectorAll(".ban").forEach(b => b.remove());
+  diem = 0; chay = true; het = Date.now() + 30000;
+  $("diem").textContent = 0; $("gio").textContent = 30; $("tin").textContent = "";
+  $("toi").style.opacity = 0.65; $("nut").style.visibility = "hidden";
+  clearInterval(sinh); clearInterval(dem);
+  sinh = setInterval(themBan, 550); themBan();
+  dem = setInterval(() => {
+    const con = Math.max(0, Math.ceil((het - Date.now()) / 1000));
+    $("gio").textContent = con;
+    if (con === 0) ketThuc();
+  }, 100);
+}
+
+function themBan() {
+  const b = document.createElement("div");
+  b.className = "ban"; b.innerHTML = Math.random() < 0.5 ? BUI : NHEN;
+  b.style.left = Math.random() * 730 + "px"; b.style.top = Math.random() * 370 + "px";
+  b.onmousedown = () => {
+    if (!chay) return;
+    b.remove(); $("diem").textContent = ++diem;
+    $("toi").style.opacity = Math.max(0, 0.65 - diem * 0.022);
+  };
+  $("nha").append(b);
+  setTimeout(() => b.remove(), 1700);
+}
+
+function ketThuc() {
+  chay = false; clearInterval(sinh); clearInterval(dem);
+  document.querySelectorAll(".ban").forEach(b => b.remove());
+  $("tin").textContent = "Bạn dọn được " + diem + " vết bẩn. " + (diem >= 30 ? "Nhà sáng bóng, sẵn sàng đón Tết!" : "Thử lại để nhà sạch hơn nhé!");
+  $("nut").textContent = "Chơi lại"; $("nut").style.visibility = "visible";
+}
+$("nut").onclick = batDau;
+</script>
+</body>
+</html>

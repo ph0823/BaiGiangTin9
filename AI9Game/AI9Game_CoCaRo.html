@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Cờ ca-rô hoa mai, hoa đào</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
+h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
+p{margin:6px}
+a{color:#ffd84d}
+button.nut{padding:10px 24px;margin:6px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+#tin{min-height:28px;font-weight:bold;font-size:20px;color:#ffd84d}
+#ban{display:grid;grid-template-columns:repeat(12,36px);width:max-content;margin:6px auto;border:4px solid #f4c430;background:#d9a25a;gap:1px}
+#ban button{width:36px;height:36px;padding:3px;border:0;background:#fff3dc;cursor:pointer}
+#ban button:hover{background:#ffe2a8}
+#ban button.moi{background:#ffd9a0}
+#ban button.thang{background:#4caf50}
+</style>
+</head>
+<body>
+<h1>Cờ ca-rô hoa mai, hoa đào</h1>
+<p>Hai bạn lần lượt đặt hoa. Đủ 5 hoa liền nhau theo hàng ngang, dọc hoặc chéo thì thắng.</p>
+<p>Hoa mai (vàng): <b id="d0">0</b> ván thắng &nbsp; Hoa đào (hồng): <b id="d1">0</b> ván thắng</p>
+<div id="tin"></div>
+<div id="ban"></div>
+<button class="nut" id="moi">Ván mới</button>
+<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
+<p><small><a href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const $ = id => document.getElementById(id);
+function hoa(mau, nhuy) {
+  let s = '<svg viewBox="-20 -20 40 40" width="100%" height="100%">';
+  for (let i = 0; i < 5; i++) s += '<circle cx="' + 9 * Math.sin(i * 1.257) + '" cy="' + -9 * Math.cos(i * 1.257) + '" r="8" fill="' + mau + '"/>';
+  return s + '<circle r="5" fill="' + nhuy + '"/></svg>';
+}
+
+const N = 12, TEN = ["Hoa mai", "Hoa đào"], HINH = [hoa("#f5b800", "#a34a00"), hoa("#ff6fa5", "#a3123f")], thang = [0, 0];
+let o, luot, di = 1, xong, dem;
+
+function vanMoi() {
+  o = Array(N * N).fill(-1); di = 1 - di; luot = di; xong = false; dem = 0;
+  $("ban").innerHTML = ""; $("tin").textContent = "Lượt của " + TEN[luot];
+  for (let i = 0; i < N * N; i++) { const b = document.createElement("button"); b.onclick = () => dat(i); $("ban").append(b); }
+}
+function timHang(i) {
+  const h = Math.floor(i / N), c = i % N;
+  for (const [dh, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const day = [i];
+    for (const s of [1, -1]) {
+      let y = h + s * dh, x = c + s * dc;
+      while (y >= 0 && y < N && x >= 0 && x < N && o[y * N + x] === o[i]) { day.push(y * N + x); y += s * dh; x += s * dc; }
+    }
+    if (day.length >= 5) return day;
+  }
+  return null;
+}
+function dat(i) {
+  if (xong || o[i] !== -1) return;
+  const b = $("ban").children;
+  o[i] = luot; dem++;
+  document.querySelectorAll(".moi").forEach(x => x.classList.remove("moi"));
+  b[i].innerHTML = HINH[luot]; b[i].classList.add("moi");
+  const day = timHang(i);
+  if (day) {
+    xong = true; day.forEach(k => b[k].classList.add("thang"));
+    $("d" + luot).textContent = ++thang[luot]; $("tin").textContent = TEN[luot] + " thắng! Chúc mừng năm mới!";
+  } else if (dem === N * N) { xong = true; $("tin").textContent = "Hòa! Chơi ván mới nhé."; }
+  else { luot = 1 - luot; $("tin").textContent = "Lượt của " + TEN[luot]; }
+}
+$("moi").onclick = vanMoi;
+vanMoi();
+</script>
+</body>
+</html>

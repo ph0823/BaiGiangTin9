@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Hái lộc đầu xuân</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
+h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
+p{margin:6px}
+a{color:#ffd84d}
+button.nut{padding:10px 24px;margin:6px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+#tin{min-height:28px;font-weight:bold;font-size:20px;color:#ffd84d}
+#cay{position:relative;width:800px;height:400px;margin:4px auto}
+.nu{position:absolute;width:64px;height:64px;padding:0;border:0;background:none;cursor:pointer}
+.nu i{display:block;width:26px;height:34px;margin:15px auto;background:#e8a900;border-radius:50% 50% 45% 45%;border-bottom:9px solid #3f8f3a;box-sizing:border-box}
+.nu:hover i{background:#ffe23d}
+.nu:disabled{cursor:default}
+#the{width:640px;min-height:64px;margin:auto;padding:12px;border:3px solid #f4c430;border-radius:10px;background:#fffaf0;color:#7a0c0c;font-size:21px;box-sizing:border-box}
+</style>
+</head>
+<body>
+<h1>Hái lộc đầu xuân</h1>
+<p>Các bạn lần lượt bấm vào một nụ hoa để nhận lộc: lời chúc hoặc thử thách vui.</p>
+<div id="cay"></div>
+<div id="the"></div>
+<p>Còn lại <b id="con">12</b> nụ</p>
+<button class="nut" id="moi">Chơi lại</button>
+<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
+<p><small><a href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const $ = id => document.getElementById(id);
+function hoa(mau, nhuy) {
+  let s = '<svg viewBox="-20 -20 40 40" width="100%" height="100%">';
+  for (let i = 0; i < 5; i++) s += '<circle cx="' + 9 * Math.sin(i * 1.257) + '" cy="' + -9 * Math.cos(i * 1.257) + '" r="8" fill="' + mau + '"/>';
+  return s + '<circle r="5" fill="' + nhuy + '"/></svg>';
+}
+
+const LOC = [
+  "Lời chúc: Năm mới mạnh khỏe, cười thật nhiều!",
+  "Lời chúc: Học đâu nhớ đó, làm gì cũng thuận lợi!",
+  "Lời chúc: Gia đình luôn đầm ấm, sum vầy!",
+  "Lời chúc: Có thêm nhiều bạn tốt trong năm mới!",
+  "Lời chúc: Tự tin theo đuổi điều mình yêu thích!",
+  "Lời chúc: Mỗi ngày đến trường là một ngày vui!",
+  "Thử thách: Nói một lời chúc Tết thật hay với bạn bên cạnh.",
+  "Thử thách: Kể tên 5 món ăn ngày Tết trong 10 giây.",
+  "Thử thách: Diễn tả gói bánh chưng không dùng lời nói.",
+  "Thử thách: Khen một bạn trong nhóm một điều thật lòng.",
+  "Thử thách: Kể một kỷ niệm Tết đáng nhớ của em.",
+  "Thử thách: Cả nhóm cùng tạo dáng chúc Tết thật vui trong 5 giây."
+];
+const CHO = [[110,150],[190,70],[270,150],[215,235],[330,40],[370,130],[440,55],[480,150],[540,60],[590,165],[640,85],[515,235]];
+let con;
+function batDau() {
+  const loc = LOC.slice();
+  for (let i = loc.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [loc[i], loc[j]] = [loc[j], loc[i]]; }
+  con = 12; $("con").textContent = con; $("the").textContent = "Bấm một nụ hoa để hái lộc!";
+  $("cay").innerHTML = '<svg width="800" height="400"><g stroke="#6b3d1a" fill="none" stroke-linecap="round"><path d="M400 350V190" stroke-width="24"/><path d="M400 290L245 265L140 180M245 265L300 180M400 240L360 70M400 230L475 85M400 280L550 265L625 195M550 265L510 180M400 220L570 90M600 220L670 115M300 180L220 100" stroke-width="10"/></g><path d="M330 335H470L450 398H350Z" fill="#c9601f"/></svg>';
+  CHO.forEach(([x, y], i) => {
+    const n = document.createElement("button");
+    n.className = "nu"; n.innerHTML = "<i></i>"; n.style.left = x + "px"; n.style.top = y + "px";
+    n.onclick = () => {
+      n.innerHTML = hoa("#ffe23d", "#d9730d"); n.disabled = true;
+      $("the").textContent = loc[i]; $("con").textContent = --con;
+    };
+    $("cay").append(n);
+  });
+}
+$("moi").onclick = batDau;
+batDau();
+</script>
+</body>
+</html>

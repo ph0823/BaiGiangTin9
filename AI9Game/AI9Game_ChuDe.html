@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Chú dê về quê ăn Tết</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
+h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
+p{margin:6px}
+a{color:#ffd84d}
+button.nut{padding:10px 24px;margin:6px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+#tin{min-height:28px;font-weight:bold;font-size:20px;color:#ffd84d}
+canvas{display:block;margin:8px auto;border:4px solid #f4c430}
+</style>
+</head>
+<body>
+<h1>Chú dê về quê ăn Tết</h1>
+<p>Bấm phím cách để nhảy qua vật cản. Chạy càng xa càng tốt, từ thành phố về đến làng quê!</p>
+<p>Quãng đường: <b id="diem">0</b> m &nbsp; Xa nhất: <b id="cao">0</b> m</p>
+<canvas id="c" width="800" height="360"></canvas>
+<div id="tin">Bấm phím cách để bắt đầu</div>
+<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
+<p><small><a href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const $ = id => document.getElementById(id);
+const ve = $("c").getContext("2d"), DAT = 300, DE_X = 110;
+let y = 0, vy = 0, xa = 0, vat = [], cho = 1.5, chay = false, truoc = 0, cao = 0, luc = -1000;
+
+function nhay() {
+  if (!chay) {
+    if (performance.now() - luc < 500) return;
+    y = 0; vy = 0; xa = 0; vat = []; cho = 1.5; chay = true; $("tin").textContent = "";
+    truoc = performance.now(); requestAnimationFrame(vong);
+  } else if (y === 0) vy = 820;
+}
+onkeydown = e => { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) nhay(); } };
+$("c").onmousedown = nhay;
+
+function capNhat(dt) {
+  const v = Math.min(620, 330 + xa * 0.6);
+  xa += v * dt / 50;
+  if (y > 0 || vy > 0) { y += vy * dt; vy -= 2200 * dt; if (y <= 0) { y = 0; vy = 0; } }
+  cho -= dt;
+  if (cho <= 0) { vat.push({ x: 820, w: 28 + Math.random() * 18, h: 36 + Math.random() * 22, da: Math.random() < 0.5 }); cho = 1.1 + Math.random() * 0.9; }
+  for (const k of vat) k.x -= v * dt;
+  vat = vat.filter(k => k.x > -60);
+  if (vat.some(k => k.x < DE_X + 34 && k.x + k.w > DE_X - 28 && y < k.h - 6)) {
+    chay = false; luc = performance.now(); cao = Math.max(cao, Math.floor(xa));
+    $("cao").textContent = cao;
+    $("tin").textContent = "Dê chạy được " + Math.floor(xa) + " m! Bấm phím cách để chơi lại";
+  }
+}
+function hop(x, t, w, h, m) { ve.fillStyle = m; ve.fillRect(x, t, w, h); }
+function tron(x, t, rx, ry, m) { ve.fillStyle = m; ve.beginPath(); ve.ellipse(x, t, rx, ry, 0, 0, 7); ve.fill(); }
+
+function veHinh() {
+  const canh = xa < 150 ? 0 : xa < 350 ? 1 : 2;
+  hop(0, 0, 800, 360, ["#bcdcf2", "#cfeeff", "#ffe2b0"][canh]); tron(690, 60, 32, 32, "#ffcf3d");
+  const lech = xa * 12 % 200;
+  for (let i = 0; i < 6; i++) {
+    const x = i * 200 - lech;
+    if (canh === 0) { hop(x, 110, 80, 190, "#8fa3b5"); hop(x + 95, 160, 70, 140, "#a9b9c7"); for (let k = 0; k < 8; k++) hop(x + 12 + k % 2 * 34, 125 + (k >> 1) * 38, 20, 20, "#fff2b3"); }
+    else if (canh === 1) { tron(x + 100, 305, 130, 60, "#7cc36a"); hop(x + 95, 205, 10, 50, "#7a4a20"); tron(x + 100, 195, 30, 28, "#3f8f3a"); }
+    else {
+      hop(x + 30, 215, 100, 85, "#f2d6a0"); hop(x + 68, 250, 26, 50, "#8a4b1c");
+      ve.fillStyle = "#b5432a"; ve.beginPath(); ve.moveTo(x + 15, 218); ve.lineTo(x + 80, 170); ve.lineTo(x + 145, 218); ve.fill();
+      hop(x + 170, 235, 8, 65, "#6b3d1a"); for (const [a, b] of [[174, 225], [160, 240], [188, 240]]) tron(x + a, b, 11, 11, "#ffd400");
+    }
+  }
+  hop(0, DAT, 800, 60, ["#77706a", "#a8794a", "#b98a54"][canh]);
+  for (const k of vat) if (k.da) tron(k.x + k.w / 2, DAT - k.h / 2, k.w / 2, k.h / 2, "#5f5a55");
+    else { hop(k.x, DAT - k.h, k.w, k.h, "#8a3b12"); hop(k.x, DAT - k.h * 0.6, k.w, 5, "#f4c430"); }
+  const t = DAT - y, b = y === 0 && chay ? Math.sin(xa * 2.5) * 7 : 0;
+  for (const [a, s] of [[-20, 1], [-8, -1], [10, -1], [20, 1]]) hop(DE_X + a + s * b, t - 24, 6, 24, "#5a4636");
+  tron(DE_X, t - 36, 32, 19, "#fff"); tron(DE_X - 33, t - 42, 7, 5, "#fff");
+  tron(DE_X + 34, t - 56, 15, 11, "#fff"); hop(DE_X + 36, t - 47, 5, 13, "#d8cdbf"); tron(DE_X + 38, t - 58, 2.5, 2.5, "#222");
+  ve.strokeStyle = "#5a4636"; ve.lineWidth = 4; ve.beginPath(); ve.moveTo(DE_X + 30, t - 65); ve.quadraticCurveTo(DE_X + 26, t - 82, DE_X + 14, t - 80); ve.stroke();
+  hop(DE_X + 14, t - 52, 9, 20, "#d11515");
+  $("diem").textContent = Math.floor(xa);
+}
+function vong(t) {
+  if (!chay) return;
+  const dt = Math.min(0.03, Math.max(0, (t - truoc) / 1000)); truoc = t;
+  capNhat(dt); veHinh(); requestAnimationFrame(vong);
+}
+veHinh();
+</script>
+</body>
+</html>

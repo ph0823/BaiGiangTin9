@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bày mâm ngũ quả</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
+h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
+p{margin:6px}
+a{color:#ffd84d}
+button.nut{padding:10px 24px;margin:6px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+#tin{min-height:28px;font-weight:bold;font-size:20px;color:#ffd84d}
+#yeucau{min-height:32px;font-size:22px;font-weight:bold;color:#fff}
+#kho{display:grid;grid-template-columns:repeat(5,130px);gap:8px;justify-content:center;margin:8px}
+.qua{height:96px;background:#fffaf0;color:#5c0b0b;border-radius:10px;cursor:grab;font-weight:bold;font-size:16px;user-select:none}
+.qua svg{display:block;margin:auto;pointer-events:none}
+.qua.an{visibility:hidden}
+#mam{width:640px;height:125px;margin:10px auto;border:5px solid #f4c430;border-radius:0 0 90px 90px;background:#c9601f;display:flex;justify-content:center;gap:10px;padding-top:8px;box-sizing:border-box}
+#mam .qua{background:none;color:#fff;width:92px;cursor:default}
+</style>
+</head>
+<body>
+<h1>Bày mâm ngũ quả</h1>
+<p>Nhớ 5 loại quả trong 5 giây, rồi kéo thả đúng vào mâm. Đúng +10 điểm, sai −5 điểm. Chơi 5 vòng.</p>
+<p>Vòng: <b id="vong">1</b>/5 &nbsp; Điểm: <b id="diem">0</b></p>
+<div id="yeucau"></div>
+<div id="kho"></div>
+<div id="mam"></div>
+<div id="tin"></div>
+<button class="nut" id="nut">Bắt đầu</button>
+<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
+<p><small><a href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const $ = id => document.getElementById(id);
+const e = (rx, ry, mau) => '<ellipse cx="35" cy="37" rx="' + rx + '" ry="' + ry + '" fill="' + mau + '" stroke="#5c3a10"/>';
+const LA = '<path d="M35 12Q48 2 54 10Q46 18 35 12" fill="#3f8f3a"/>';
+const QUA = {
+  "Chuối": '<path d="M12 18Q16 62 60 48Q34 48 24 14Z" fill="#ffd92e" stroke="#5c3a10"/>',
+  "Bưởi": e(24, 25, "#b9d44a") + LA,
+  "Dưa hấu": e(30, 23, "#2e8b3d") + '<path d="M20 20Q14 37 20 54M35 14V60M50 20Q56 37 50 54" stroke="#145a22" stroke-width="4" fill="none"/>',
+  "Xoài": e(19, 26, "#f7b12c") + LA,
+  "Đu đủ": e(17, 28, "#f08a24") + '<ellipse cx="35" cy="40" rx="6" ry="14" fill="#3a2412"/>',
+  "Dừa": e(24, 24, "#7a4a20") + '<g fill="#2d1808"><circle cx="28" cy="30" r="3"/><circle cx="42" cy="30" r="3"/><circle cx="35" cy="41" r="3"/></g>',
+  "Mãng cầu": e(23, 25, "#7fb85a") + '<path d="M20 28Q35 20 50 28M16 40Q35 32 54 40M22 53Q35 45 48 53M28 14V60M42 14V60" stroke="#3f7a2c" stroke-width="2" fill="none"/>',
+  "Sung": '<g fill="#9c4a3c" stroke="#5c3a10"><circle cx="22" cy="28" r="11"/><circle cx="46" cy="28" r="11"/><circle cx="34" cy="47" r="12"/></g>',
+  "Thanh long": e(20, 25, "#e0307a") + '<path d="M16 26L6 20M15 42L5 44M54 26L64 20M55 42L65 44M35 12L35 2" stroke="#3f8f3a" stroke-width="5"/>',
+  "Quýt": e(24, 20, "#ff8a1f") + LA
+};
+let vong, diem, can, dung, choKeo = false, hen, keo = null;
+
+function tron(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function taoQua(ten) {
+  const q = document.createElement("div");
+  q.className = "qua"; q.dataset.ten = ten; q.innerHTML = '<svg width="70" height="70">' + QUA[ten] + "</svg>" + ten;
+  return q;
+}
+function batDau() { vong = 1; diem = 0; $("diem").textContent = 0; $("nut").style.visibility = "hidden"; vongMoi(); }
+
+function vongMoi() {
+  can = tron(Object.keys(QUA)).slice(0, 5); dung = 0; choKeo = false;
+  $("vong").textContent = vong; $("mam").innerHTML = ""; $("kho").innerHTML = "";
+  $("yeucau").textContent = can.join(" – "); $("tin").textContent = "Ghi nhớ nhé!";
+  clearTimeout(hen);
+  hen = setTimeout(() => { choKeo = true; $("yeucau").textContent = "Bạn còn nhớ 5 loại quả không?"; $("tin").textContent = "Kéo quả vào mâm!"; }, 5000);
+  for (const ten of tron(Object.keys(QUA))) {
+    const q = taoQua(ten);
+    q.draggable = true;
+    q.ondragstart = ev => { if (!choKeo) { ev.preventDefault(); return; } keo = q; ev.dataTransfer.setData("text/plain", ten); };
+    $("kho").append(q);
+  }
+}
+$("mam").ondragover = ev => ev.preventDefault();
+$("mam").ondrop = ev => {
+  ev.preventDefault();
+  if (!keo || !choKeo) return;
+  const q = keo, ten = q.dataset.ten; keo = null;
+  if (can.includes(ten)) {
+    diem += 10; dung++; q.classList.add("an"); $("mam").append(taoQua(ten)); $("tin").textContent = ten + ": đúng rồi, +10 điểm!";
+  } else { diem -= 5; $("tin").textContent = ten + " không có trong yêu cầu, −5 điểm."; }
+  $("diem").textContent = diem;
+  if (dung < 5) return;
+  choKeo = false;
+  if (vong < 5) { $("tin").textContent = "Mâm quả thật đẹp! Sang vòng tiếp theo..."; vong++; hen = setTimeout(vongMoi, 1500); }
+  else {
+    $("tin").textContent = "Hoàn thành! Bạn được " + diem + "/250 điểm. Chúc năm mới đủ đầy!";
+    $("nut").textContent = "Chơi lại"; $("nut").style.visibility = "visible";
+  }
+};
+$("nut").onclick = batDau;
+</script>
+</body>
+</html>
