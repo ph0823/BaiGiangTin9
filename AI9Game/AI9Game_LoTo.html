@@ -39,14 +39,16 @@ button:disabled{opacity:.45;cursor:default}
 #vunggoi{width:330px;padding:16px;border-radius:12px;background:#2f7d6b}
 #so{width:150px;height:150px;margin:0 auto 12px;border-radius:50%;background:#fff8e6;color:#a01818;font:800 84px/150px TieuDe,Arial,sans-serif}
 #rao{height:104px;font-style:italic;line-height:1.4}
-#phieu{border-spacing:3px;padding:8px;background:#fff8e6;border-radius:12px;color:#4a1510}
-#phieu td{width:62px;height:64px;padding:0;font-size:26px;font-weight:bold;background:#fff;border:1px solid #d9b96a}
+#phieu table{border-spacing:3px;padding:6px;margin-bottom:8px;background:#fff8e6;border-radius:12px;color:#4a1510}
+#phieu td{width:62px;height:39px;padding:0;font-size:24px;font-weight:bold;background:#fff;border:1px solid #d9b96a}
 #phieu td.trong{background:#c41c1c;border-color:#c41c1c}
 #phieu td.co{cursor:pointer}
 #phieu td.co:hover{background:#ffe59a}
-#phieu td.dau{background:radial-gradient(circle,#ffd45c 26px,#fff 27px)}
-#kinh{margin-top:12px;padding:10px 48px;font-size:26px}
-#dagoi{height:78px;margin-top:8px;overflow:auto;font-size:16px;line-height:1.55}
+#phieu td.dau{background:radial-gradient(circle,#ffd45c 18px,#fff 19px)}
+#hang{display:flex;align-items:center;gap:14px;width:600px;height:50px}
+#hang #tin{flex:1;margin:0;text-align:left;font-size:19px;line-height:1.3}
+#kinh{margin:0;padding:8px 40px;font-size:26px}
+#dagoi{height:76px;margin-top:4px;overflow:auto;font-size:16px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -54,7 +56,7 @@ button:disabled{opacity:.45;cursor:default}
 <div class="trai"><a href="AI9Game_TrangChu.html">‹ Trang chủ</a><button id="nutluat">Luật chơi</button></div>
 <h1>Lô tô ngày Tết</h1>
 </header>
-<p>Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang thì bấm “Kinh!”.</p>
+<p>Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang của một trong hai phiếu thì bấm “Kinh!”.</p>
 <div id="che">
 <button id="motminh">Máy gọi số</button><button id="calop">Cả lớp</button><button id="moi">Ván mới</button>
 </div>
@@ -65,20 +67,19 @@ button:disabled{opacity:.45;cursor:default}
 <button id="goi">Gọi số</button><button id="tudong">Tự gọi</button>
 </div>
 <div>
-<table id="phieu"></table>
-<button id="kinh">Kinh!</button>
-<div id="tin"></div>
+<div id="phieu"></div>
+<div id="hang"><button id="kinh">Kinh!</button><div id="tin"></div></div>
 </div>
 </div>
 <div id="dagoi"></div>
 <dialog id="luat">
 <h2>Luật chơi</h2>
 <ol class="luat">
-<li>Phiếu có 3 hàng ngang, mỗi hàng 5 số. Các số từ 1 đến 90.</li>
+<li>Có 2 phiếu, mỗi phiếu 3 hàng ngang, mỗi hàng 5 số. Các số từ 1 đến 90, hai phiếu không trùng số.</li>
 <li><b>Máy gọi số:</b> bấm “Gọi số”, hoặc “Tự gọi” để máy gọi 20 giây một số. Chỉ đánh dấu được số đã gọi.</li>
-<li><b>Cả lớp:</b> một bạn gọi số, mỗi máy dò một phiếu.</li>
+<li><b>Cả lớp:</b> một bạn gọi số, mỗi máy dò 2 phiếu.</li>
 <li>Bấm vào số trên phiếu để đánh dấu, bấm lần nữa để bỏ.</li>
-<li>Đánh dấu đủ 5 số trên một hàng ngang thì bấm “Kinh!” để thắng. Ở chế độ Cả lớp, mọi người cùng kiểm tra lại hàng đó.</li>
+<li>Đánh dấu đủ 5 số trên một hàng ngang của phiếu nào cũng được, rồi bấm “Kinh!” để thắng. Ở chế độ Cả lớp, mọi người cùng kiểm tra lại hàng đó.</li>
 <li>Chơi vui lấy lời chúc, không chơi ăn tiền.</li>
 </ol>
 <form method="dialog"><button>Đã hiểu</button></form>
@@ -116,11 +117,19 @@ function taoPhieu() {
   return p;
 }
 
+// Hai phiếu không trùng số, ghép thành 6 hàng: hàng 0-2 là phiếu 1, hàng 3-5 là phiếu 2
+function taoHaiPhieu() {
+  const mot = taoPhieu(), daCo = mot.flat().filter(n => n);
+  let hai;
+  do { hai = taoPhieu(); } while (hai.flat().some(n => daCo.includes(n)));
+  return [...mot, ...hai];
+}
+
 function dungTuDong() { clearInterval(hen); hen = null; $("tudong").textContent = "Tự gọi"; }
 
 function vanMoi() {
   dungTuDong();
-  phieu = taoPhieu(); dau = new Set(); daGoi = []; xong = false;
+  phieu = taoHaiPhieu(); dau = new Set(); daGoi = []; xong = false;
   luot = 0;
   $("so").textContent = "–"; $("rao").innerHTML = "";
   $("tin").textContent = caLop ? "Lắng nghe người gọi số và dò phiếu nhé!" : "Bấm “Gọi số” để bắt đầu.";
@@ -160,8 +169,10 @@ function hoKinh() {
 }
 
 function ve() {
-  const bang = $("phieu"); bang.innerHTML = "";
-  for (const h of phieu) {
+  $("phieu").innerHTML = "";
+  let bang;
+  phieu.forEach((h, i) => {
+    if (i % 3 === 0) { bang = document.createElement("table"); $("phieu").append(bang); }
     const tr = bang.insertRow();
     for (const n of h) {
       const o = tr.insertCell();
@@ -169,7 +180,7 @@ function ve() {
       o.textContent = n; o.className = dau.has(n) ? "co dau" : "co";
       o.onclick = () => danhDau(n);
     }
-  }
+  });
   $("vunggoi").style.display = caLop ? "none" : "";
   $("goi").disabled = $("tudong").disabled = $("kinh").disabled = xong;
   $("motminh").className = caLop ? "" : "chon"; $("calop").className = caLop ? "chon" : "";
