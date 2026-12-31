@@ -75,7 +75,7 @@ button:disabled{opacity:.45;cursor:default}
 <h2>Luật chơi</h2>
 <ol class="luat">
 <li>Phiếu có 3 hàng ngang, mỗi hàng 5 số. Các số từ 1 đến 90.</li>
-<li><b>Máy gọi số:</b> bấm “Gọi số”, hoặc “Tự gọi” để máy gọi 4 giây một số. Chỉ đánh dấu được số đã gọi.</li>
+<li><b>Máy gọi số:</b> bấm “Gọi số”, hoặc “Tự gọi” để máy gọi 20 giây một số. Chỉ đánh dấu được số đã gọi.</li>
 <li><b>Cả lớp:</b> một bạn gọi số, mỗi máy dò một phiếu.</li>
 <li>Bấm vào số trên phiếu để đánh dấu, bấm lần nữa để bỏ.</li>
 <li>Đánh dấu đủ 5 số trên một hàng ngang thì bấm “Kinh!” để thắng. Ở chế độ Cả lớp, mọi người cùng kiểm tra lại hàng đó.</li>
@@ -183,7 +183,7 @@ $("goi").onclick = goiSo;
 $("kinh").onclick = hoKinh;
 $("tudong").onclick = () => {
   if (hen) { dungTuDong(); return; }
-  $("tudong").textContent = "Tạm dừng"; goiSo(); hen = setInterval(goiSo, 4000);
+  $("tudong").textContent = "Tạm dừng"; goiSo(); hen = setInterval(goiSo, 20000);
 };
 vanMoi();
 // Bấm nút "Luật chơi" để xem lại luật bất cứ lúc nào
