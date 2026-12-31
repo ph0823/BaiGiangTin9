@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nộp trò chơi • Hội chợ trò chơi Xuân</title>
+<title>Phiếu 3 cá nhân • Hội chợ trò chơi Xuân</title>
 <style>
 @font-face{font-family:Tet;src:url(AI9Game_Font.woff2);font-display:swap}
 *{box-sizing:border-box}
@@ -62,6 +62,23 @@ dialog{border:0;border-radius:18px;max-width:min(94%,460px);color:var(--ink);pad
 dialog::backdrop{background:#31101977}
 @media(max-width:900px){.hero svg{right:-70px;opacity:.45}.grid{grid-template-columns:100%}#viewer{position:static}.card{padding:18px}}
 @media(max-width:650px){.hero svg{display:none}.hero{padding:22px}.hero p{font-size:14px}nav button{padding:10px 13px}#stage{aspect-ratio:1.2}header{font-size:14px}}
+#entry details{border-top:1px solid var(--line);margin-top:18px;padding-top:2px}
+#entry summary{padding:4px 0;font-size:17px}
+#entry summary small{display:block;padding-left:18px;margin-top:3px}
+#entry details[open] summary{margin-bottom:12px}
+#entry fieldset{border:0;border-radius:12px;background:#fbf4e8;margin:14px 0 0;padding:12px;min-width:0}
+#entry fieldset label:first-child{margin-top:0}
+#entry textarea{min-height:68px}
+#entry select,#entry input{min-width:0}
+#entry .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#entry .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#entry .pair label{min-width:0}
+#entry .complete small{color:var(--green);font-weight:bold}
+#entry .progress{position:sticky;top:0;background:#fffefa;padding:9px 0;z-index:1}
+progress{display:block;width:100%;height:10px;accent-color:var(--green)}
+#viewer{max-height:calc(100vh - 36px);overflow:auto}
+@media(max-width:900px){#viewer{max-height:none}}
+@media(max-width:500px){#entry .pair{grid-template-columns:1fr}}
 </style>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
@@ -71,9 +88,9 @@ dialog::backdrop{background:#31101977}
 <header><a href="AI9Game_TrangChu.html">← Hội chợ trò chơi Xuân</a><button id="teacher">Giáo viên</button></header>
 <main>
 <div class="hero">
-<b>TIN HỌC 9　 /　 AI9GAME</b>
-<h1>Trò chơi Tết của nhóm em</h1>
-<p>Chơi thử, nộp sản phẩm HTML và xem nhận xét của thầy cô.</p>
+<b>TIN HỌC 9　 /　 TIẾT 3　 /　 CÁ NHÂN</b>
+<h1>Trò chơi Tết của em</h1>
+<p>Ghi lại cách em cải tiến trò chơi và mang sản phẩm đến hội chợ.</p>
 <svg viewBox="0 0 400 190" aria-hidden="true">
 <defs><g id="mai" fill="#ffcf45"><circle cy="-12" r="10"/><circle cx="12" cy="-3" r="10"/><circle cx="7" cy="11" r="10"/><circle cx="-7" cy="11" r="10"/><circle cx="-12" cy="-3" r="10"/><circle r="6" fill="#e96326"/></g>
 <g id="lamp"><path stroke="#ffd06a" stroke-width="3" d="M0 0V110"/><rect x="-11" y="24" width="22" height="64" fill="#ffcd54"/><ellipse cy="56" rx="28" ry="27" fill="#f95338" stroke="#ffd367" stroke-width="3"/><ellipse cy="56" rx="14" ry="27" fill="none" stroke="#ffc74a" stroke-width="2"/></g></defs>
@@ -86,29 +103,41 @@ dialog::backdrop{background:#31101977}
 <circle cx="39" cy="-6" r="10" fill="#36aa87"/><circle cx="61" cy="-24" r="10" fill="#fd644e"/></g>
 <use href="#mai" x="313" y="152"/><use href="#mai" transform="translate(112 67) scale(.65)"/><use href="#mai" transform="translate(365 125) scale(.45)"/>
 </svg></div>
-<nav><button id="submitTab" class="active">Nộp sản phẩm</button><button id="resultTab">Kết quả của em</button></nav>
+<nav><button id="submitTab" class="active">Phiếu 3 của em</button><button id="resultTab">Kết quả của em</button></nav>
 <div id="msg" role="status"></div>
 <div class="grid">
 <div>
 <form id="entry" class="card">
-<h2>Thông tin nhóm</h2>
+<h2>Thông tin học sinh</h2>
+<label>Họ và tên<input id="fullname" maxlength="70" required placeholder="VD Nguyễn Minh Anh" autocomplete="off"></label>
 <div class="fields"><label>Lớp<select id="cls" required><option value="">Chọn lớp</option></select></label>
-<label>Nhóm số<input id="team" type="number" min="1" max="50" required placeholder="VD 3"></label></div>
+<label>Số thứ tự<input id="stt" type="number" min="1" max="50" required placeholder="VD 3"></label></div>
 <label>Tên trò chơi<input id="title" maxlength="75" required placeholder="VD Hứng lì xì"></label>
-<hr><h2>Tệp trò chơi</h2>
+<hr><h2>Tệp trò chơi HTML</h2>
 <label class="drop" id="drop"><input type="file" class="hiddenInput" id="file" accept=".html,.htm">
 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>
 <span id="filename">Chọn hoặc kéo thả tệp HTML vào đây</span><br><small>Một tệp .html hoặc .htm, tối đa 1 MB</small></label>
-<p class="sub" id="rename">Tên khi nộp theo mẫu Lop-Nhom-TenTroChoi.html</p>
-<label class="row" style="display:inline-block"><input id="tested" type="checkbox" required>Nhóm đã chơi thử và ghi tên nhóm cùng dòng “Trò chơi có AI hỗ trợ viết mã” trong bài.</label>
-<hr>
-<details id="declare"><summary>Khai báo sử dụng AI · 5 mục</summary><div id="questions"></div></details>
-<details><summary>Minh chứng cho thầy cô (nếu có)</summary>
+<p class="sub" id="rename">Tên khi nộp theo mẫu Lop-STT-TenTroChoi.html</p>
+<div class="progress"><small id="counter"></small><progress id="meter" aria-label="Tiến độ điền phiếu"></progress></div>
+<details><summary>1. Nên hay không nên? <small>Thảo luận trên lớp · Không bắt buộc</small></summary>
+<p class="sub">Chọn phương án và giải thích ngắn gọn cho mỗi tình huống em muốn ghi lại.</p><div id="debate"></div></details>
+<details open><summary>2. Cải tiến trò chơi <small></small></summary>
+<p class="sub">Mỗi lần chỉ sửa một điểm. Chơi thử rồi ghi kết quả thực tế, kể cả khi chưa thành công.</p>
+<div id="changes"></div></details>
+<details id="declare"><summary>Khai báo sử dụng AI <small></small></summary>
+<p class="sub">Không nhập họ tên, trường lớp, ảnh hoặc số điện thoại vào công cụ AI.</p><div id="questions"></div></details>
+<details><summary>3. Hội chợ trò chơi Xuân <small></small></summary>
+<label>Trò chơi của em thể hiện điều gì về em?<textarea id="reflection" required maxlength="1200" placeholder="Em đã đưa sở thích, kỉ niệm hoặc nét Tết nào vào trò chơi?"></textarea></label>
+<details><summary>Đánh giá chéo và bình chọn <small>Không bắt buộc · 3 trò chơi, mỗi trò 4 phút</small></summary>
+<div id="peers"></div><h3 style="margin-top:16px">Bình chọn của em</h3><div id="votes"></div></details></details>
+<details><summary>4. Tự đánh giá <small></small></summary>
+<p class="sub">Chọn Đạt hoặc Chưa đạt theo những gì em đã làm. Phần này không tự động tính điểm.</p><div id="self"></div></details>
+<details><summary>Minh chứng bổ sung <small>Không bắt buộc</small></summary>
 <label>Điểm khác bản mẫu<textarea id="idea" maxlength="1500"></textarea></label>
-<label>Câu lệnh đã dùng<textarea id="prompt" maxlength="8000"></textarea></label>
-<label>Các lần sửa và kết quả<textarea id="fix" maxlength="3000"></textarea></label></details>
+<label>Câu lệnh em đã dùng<textarea id="prompt" maxlength="8000"></textarea></label></details>
+<hr><h2>Nộp bài cá nhân</h2><label class="row" style="display:inline-block"><input id="tested" type="checkbox" required>Em đã chơi thử và ghi mã học sinh (lớp, STT) cùng dòng “Trò chơi có AI hỗ trợ viết mã” trong bài.</label>
 <hr><div class="row"><button class="primary" id="send">Nộp bài</button><button type="button" id="backup">Tải gói bài</button></div>
-<p class="sub">Mỗi hồ sơ trình duyệt dùng cho một nhóm. Hãy dùng lại hồ sơ này để xem kết quả. Nếu mất mạng, tải gói JSON và chuyển cho thầy cô qua USB.</p>
+<p class="sub">Mỗi hồ sơ trình duyệt dùng cho một học sinh. Trên máy dùng chung, hãy dùng hồ sơ riêng để giữ kín kết quả. Hãy dùng lại hồ sơ này để xem kết quả. Nếu mất mạng, tải gói JSON và chuyển cho thầy cô qua USB.</p>
 </form>
 <section id="results" class="card" hidden><div class="bar"><h2>Kết quả của em</h2><button id="refresh">Làm mới</button></div>
 <p class="sub">Dùng lại trình duyệt và hồ sơ đã nộp bài. Xóa dữ liệu trang web sẽ làm mất quyền tra cứu trên máy này.</p>
@@ -116,7 +145,7 @@ dialog::backdrop{background:#31101977}
 <label>Mở phiếu kết quả do giáo viên gửi<input id="readReview" type="file" accept=".json"></label>
 <div id="offlineResult"></div></section>
 <section id="panel" hidden>
-<div class="card"><div class="bar"><h2>Bài của các nhóm</h2><button id="exit">Thoát</button></div>
+<div class="card"><div class="bar"><h2>Bài của học sinh</h2><button id="exit">Thoát</button></div>
 <form id="login"><label>Email giáo viên<input id="email" type="email" autocomplete="username" required></label><label>Mật khẩu<input id="pass" type="password" autocomplete="current-password" required></label><br><button class="primary">Đăng nhập</button></form>
 <div id="list" hidden><label>Lọc theo lớp<select id="filter"><option value="">Tất cả các lớp</option></select></label><br><button id="reload">Cập nhật danh sách</button><div id="teacherRows"></div></div>
 <hr><label>Mở gói bài ngoại tuyến<input type="file" id="import" accept=".json"></label></div>
@@ -137,16 +166,16 @@ dialog::backdrop{background:#31101977}
 <h3>Chưa có trò chơi</h3><p class="sub">Chọn tệp HTML để chơi thử tại đây.</p></div></div>
 <div class="row"><button id="play" disabled>Chạy lại</button><button id="stop" disabled>Dừng</button><button id="download" disabled>Tải HTML</button></div>
 <p class="sub">Bấm vào trò chơi để dùng bàn phím. Nên gộp mã, hình ảnh và âm thanh vào một tệp để chơi được khi không có mạng.</p>
-<hr><div class="bar"><a href="AI9Game_Phieu3_Tiet3.pdf" target="_blank" rel="noopener">Xem Phiếu 3 ↗</a><a href="AI9Game_TrangChu.html" target="_blank" rel="noopener">Trò chơi mẫu ↗</a></div>
+<hr><div class="bar"><a href="AI9Game_Phieu3_Tiet3.pdf" target="_blank" rel="noopener">Phiếu 3 gốc (PDF) ↗</a><a href="AI9Game_TrangChu.html" target="_blank" rel="noopener">Trò chơi mẫu ↗</a></div>
 </aside></div>
 <footer class="sub">Tin học 9 · Hội chợ trò chơi Xuân</footer></main>
-<dialog id="confirm"><h2>Xác nhận nộp bài</h2><p id="summary" class="wrap"></p><p>Bài đã nộp sẽ được khóa. Hãy kiểm tra đúng lớp và nhóm.</p><br><div class="row"><button id="cancel">Quay lại</button><button class="primary" id="ok">Xác nhận nộp</button></div></dialog>
+<dialog id="confirm"><h2>Xác nhận nộp bài</h2><p id="summary" class="wrap"></p><p>Bài đã nộp sẽ được khóa. Hãy kiểm tra họ tên, lớp và số thứ tự.</p><br><div class="row"><button id="cancel">Quay lại</button><button class="primary" id="ok">Xác nhận nộp</button></div></dialog>
 <script>
 'use strict';
 const config={"apiKey": "AIzaSyDmzXo6VGoXP6zAkJ_kVDdIFKC-i2uOW7o", "authDomain": "luyen-go.firebaseapp.com", "databaseURL": "https://luyen-go-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "luyen-go", "storageBucket": "luyen-go.firebasestorage.app", "messagingSenderId": "79498233127", "appId": "1:79498233127:web:a6c2e2bab71ba737ca9502"};
 const $=id=>document.getElementById(id);
 const WID='ai9_game_v1', root='worksheets/'+WID+'/';
-const questions=['Công cụ AI đã dùng','Mục đích sử dụng AI','Phần AI hỗ trợ','Phần nhóm tự làm','Cách nhóm kiểm tra và chỉnh sửa'];
+const questions=['Công cụ AI đã dùng','Mục đích sử dụng AI','Phần AI hỗ trợ','Phần em tự làm','Cách em kiểm tra và chỉnh sửa'];
 const criteria=['Ý tưởng','Câu lệnh','Kiểm tra, cải tiến','Khai báo AI','Sản phẩm'];
 const levels=['Cần hỗ trợ thêm','Đáp ứng','Đáp ứng tốt'];
 const hints=[
@@ -159,6 +188,37 @@ const hints=[
 function add(box,tag,str,cls=''){
  const e=document.createElement(tag);e.textContent=str;e.className=cls;box.append(e);return e;
 }
+const tasks=['Ghi “Trò chơi có AI hỗ trợ viết mã” ở màn hình đầu','Nhập họ tên, số điện thoại hoặc ảnh của bạn vào AI','Dùng nhân vật hoạt hình nổi tiếng làm nhân vật chính','Nhận toàn bộ sản phẩm là do mình tự viết mã'];
+const selfItems=['Em nêu được các thành phần cơ bản của trò chơi số.','Em tự đề xuất ý tưởng hoặc viết câu lệnh.','Em phát hiện ít nhất một lỗi và nói được cách sửa.','Em giải thích được phần AI hỗ trợ và phần em tự làm.','Em nêu được một cách dùng AI để thể hiện bản thân.','Em chủ động hoàn thành sản phẩm và tiếp thu góp ý.'];
+const peerItems=['Chơi được, đúng luật','Có nét đẹp ngày Tết','Dễ hiểu, dễ nhìn','Có khai báo AI'];
+const awards=['Vui nhất','Đậm chất Tết nhất','Sáng tạo nhất'];
+const fields=[];
+function question(parent,key,title,caption,choices,required=false,placeholder=''){
+ const label=add(parent,'label',title);
+ const control=add(label,Array.isArray(choices)?'select':choices,'');
+ control.id=key;control.required=required;
+ if(Array.isArray(choices)){
+ control.add(new Option('Chọn…',''));
+ choices.forEach(v=>control.add(new Option(v,v)));
+ }else{control.maxLength=choices==='input'?100:600;control.placeholder=placeholder}
+ fields.push({key,caption,control,choices});
+}
+tasks.forEach((t,i)=>{
+ const b=add($('debate'),'fieldset','');
+ question(b,'case'+i,(i+1)+'. '+t,t,['Nên','Không nên']);
+ question(b,'why'+i,'Vì sao?','Giải thích '+(i+1),'textarea');
+});
+for(let i=1;i<=3;i++){
+ const b=add($('changes'),'fieldset','');
+ question(b,'change'+i,'Lần '+i+' · Điểm cải tiến'+(i===3?' (nếu có)':''),'Lần '+i+' · Điểm cải tiến','textarea',i<3,i===1?'VD Thêm nút chơi lại':'Em đã sửa điều gì?');
+ question(b,'outcome'+i,'Kết quả','Lần '+i+' · Kết quả','textarea',i<3,i===1?'VD Bấm chơi lại, điểm trở về 0':'Sau khi thử, trò chơi thay đổi thế nào?');
+ const p=add($('peers'),'fieldset','');
+ question(p,'game'+i,'Trò chơi thứ '+i,'Chơi thử '+i,'input',false,'Tên trò chơi của bạn');
+ const row=add(p,'div','','pair');
+ peerItems.forEach((t,j)=>question(row,'peer'+i+j,t,'Trò '+i+' · '+t,['Có','Chưa']));
+}
+awards.forEach((t,i)=>question($('votes'),'vote'+i,t,'Bình chọn · '+t,'input',false,'Tên trò chơi'));
+selfItems.forEach((t,i)=>question($('self'),'self'+i,(i+1)+'. '+t,t,['Đạt','Chưa đạt'],true));
 for(let i=1;i<=9;i++)for(const id of ['cls','filter'])$(id).add(new Option('9/'+i,'9/'+i));
 questions.forEach((q,i)=>{
  const t=add(add($('questions'),'label',q),'textarea','');
@@ -167,6 +227,20 @@ questions.forEach((q,i)=>{
  s.id='r'+i;s.required=true;s.add(new Option('Chọn mức đánh giá',''));
  for(let k=2;k>=0;k--)s.add(new Option(levels[k]+' – '+hints[i][k],k));
 });
+function progress(){
+ const controls=[...$('entry').querySelectorAll('[required]')];
+ const filled=c=>c.validity.valid&&!!c.value.trim();
+ const count=controls.filter(filled).length+Number(!!draft);
+ $('meter').max=controls.length+1;$('meter').value=count;
+ $('counter').textContent='Đã hoàn thành '+count+'/'+$('meter').max+' mục bắt buộc';
+ for(const section of $('entry').querySelectorAll('details')){
+ const list=[...section.querySelectorAll('[required]')];if(!list.length)continue;
+ const n=list.filter(filled).length;
+ section.querySelector('summary small').textContent=n===list.length?'✓ Đã hoàn thành':n+'/'+list.length+' mục bắt buộc';
+ section.classList.toggle('complete',n===list.length);
+ }
+}
+$('entry').addEventListener('input',e=>{e.target.setCustomValidity('');progress()});
 function msg(s='',warn=false){
  $('msg').className='notice'+(warn?' warn':'');$('msg').textContent=s;
  if(s&&$('msg').getBoundingClientRect().top>innerHeight-60)$('msg').scrollIntoView();
@@ -189,6 +263,7 @@ function timed(p){
  return Promise.race([p,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('timeout')),15000))]).finally(()=>clearTimeout(timer));
 }
 let draft='',current='',saveName='',frame,mode='entry',student,teacher,selected;
+progress();
 function show(id){
  mode=id;msg();stopGame();
  for(const k of ['entry','results','panel'])$(k).hidden=k!==id;
@@ -226,24 +301,25 @@ function download(name,data,type='application/json'){
 $('download').onclick=()=>download(saveName,current,'text/html;charset=utf-8');
 function slug(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^a-z0-9]/ig,'')}
 function nameForFile(d){
- return (d?.cls||$('cls').value).replace('/','A')+'-Nhom'+(d?.team||$('team').value)+'-'+(slug(d?.title||$('title').value)||'TroChoi')+'.html';
+ if(d?.team)return d.cls.replace('/','A')+'-Nhom'+d.team+'-'+(slug(d.title)||'TroChoi')+'.html';
+ return (d?.cls||$('cls').value).replace('/','A')+'-STT'+String(d?.stt||$('stt').value).padStart(2,'0')+'-'+(slug(d?.title||$('title').value)||'TroChoi')+'.html';
 }
 function rename(){
  saveName=nameForFile();
- $('rename').textContent=$('cls').value&&$('team').value&&$('title').value.trim()?'Tên khi nộp: '+saveName:'Tên khi nộp theo mẫu Lop-Nhom-TenTroChoi.html';
+ $('rename').textContent=$('cls').value&&$('stt').value&&$('title').value.trim()?'Tên khi nộp: '+saveName:'Tên khi nộp theo mẫu Lop-STT-TenTroChoi.html';
 }
 $('rename').style.overflowWrap='anywhere';
-for(const id of ['cls','team','title'])$(id).oninput=rename;
+for(const id of ['cls','stt','title'])$(id).oninput=rename;
 function validHTML(s){return typeof s==='string'&&new Blob([s]).size<=1048576&&/<(?:html|body|div|canvas|script|main|section|button|svg|h1)\b/i.test(s)&&!s.includes('\0')}
 function choose(files){
  if(!files.length)return;
  job(async()=>{
- draft='';view('','');$('filename').textContent='Chọn tệp HTML';$('tested').checked=false;
+ draft='';view('','');$('filename').textContent='Chọn tệp HTML';$('tested').checked=false;progress();
  const f=files[0];
  if(files.length!==1||!(/\.html?$/i.test(f.name))||f.size>1048576)fail('Chọn đúng một tệp HTML tối đa 1 MB.');
  const html=await f.text();if(!validHTML(html))fail('Tệp trống hoặc không có nội dung HTML hợp lệ.');
  draft=html;$('filename').textContent=f.name+' · '+Math.ceil(f.size/1024)+' KB';
- rename();view(html,saveName);msg();play();
+ rename();progress();view(html,saveName);msg();play();
  if(matchMedia('(max-width:900px)').matches)$('viewer').scrollIntoView();
  });
 }
@@ -252,17 +328,30 @@ $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
 $('drop').ondragleave=()=>$('drop').classList.remove('over');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');choose(e.dataTransfer.files)};
 function data(){
- return {cls:$('cls').value,team:Number($('team').value),title:$('title').value.trim(),html:draft,
- ai:questions.map((_,i)=>$('q'+i).value.trim()),notes:['idea','prompt','fix'].map(id=>$(id).value.trim())};
+ return {cls:$('cls').value,name:$('fullname').value.trim(),stt:Number($('stt').value),title:$('title').value.trim(),html:draft,
+ ai:questions.map((_,i)=>$('q'+i).value.trim()),notes:[$('idea').value.trim(),$('prompt').value.trim()],reflection:$('reflection').value.trim(),answers:Object.fromEntries(fields.map(f=>[f.key,f.control.value.trim()]))};
 }
-function check(d){
- return d&&/^9\/[1-9]$/.test(d.cls)&&Number.isInteger(d.team)&&d.team>0&&d.team<=50&&typeof d.title==='string'&&d.title.trim()&&d.title.length<=75&&validHTML(d.html)&&Array.isArray(d.ai)&&d.ai.length===5&&d.ai.every(x=>typeof x==='string'&&x.trim()&&x.length<=800)&&Array.isArray(d.notes)&&d.notes.length===3&&d.notes.every(x=>typeof x==='string'&&x.length<=8000);
+function personal(d){
+ const valid=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n;
+ return Number.isInteger(d.stt)&&d.stt>=1&&d.stt<=50&&valid(d.name,70)&&valid(d.reflection,1200)&&d.answers&&
+ fields.every(({key,control,choices})=>{
+ const v=d.answers[key];return (!control.required&&v==='')||(Array.isArray(choices)?choices.includes(v):!!valid(v,control.maxLength));
+ });
 }
-function label(d){return d.cls+' · Nhóm '+d.team+' · '+d.title}
+function check(d,legacy=false){
+ return d&&/^9\/[1-9]$/.test(d.cls)&&(personal(d)||(legacy&&!d.stt&&Number.isInteger(d.team)&&d.team>0&&d.team<=50))&&typeof d.title==='string'&&d.title.trim()&&d.title.length<=75&&validHTML(d.html)&&Array.isArray(d.ai)&&d.ai.length===5&&d.ai.every(x=>typeof x==='string'&&x.trim()&&x.length<=800)&&Array.isArray(d.notes)&&d.notes.length===(d.stt?2:3)&&d.notes.every(x=>typeof x==='string'&&x.length<=8000);
+}
+function label(d){return d.cls+' · '+(d.stt?'STT '+d.stt+' · '+d.name:'Nhóm '+d.team+' (bài cũ)')+' · '+d.title}
 function ready(){
- $('declare').open=true;
- if(!$('entry').reportValidity())return false;
- if(!draft){msg('Chọn tệp trò chơi trước khi nộp.',true);return false}
+ msg();
+ for(const c of $('entry').querySelectorAll('[required]')){
+ if(c.value&&!c.value.trim())c.setCustomValidity('Hãy nhập nội dung.');
+ if(!c.validity.valid){
+ for(let parent=c.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ c.scrollIntoView({block:'center'});c.reportValidity();return false;
+ }
+ }
+ if(!draft){$('drop').scrollIntoView({block:'center'});msg('Chọn tệp trò chơi trước khi nộp.',true);return false}
  if(!check(data())){msg('Điền tên trò chơi và cả 5 mục khai báo AI.',true);return false}
  return true;
 }
@@ -291,11 +380,11 @@ $('ok').onclick=()=>{
  msg('Đang gửi bài, vui lòng chờ xác nhận…');
  const d=data(),uid=await studentSession(true),ref=path(student,'results',uid);
  const stamp=firebase.database.ServerValue.TIMESTAMP;
- const record={ownerUid:uid,className:d.cls,studentNo:d.team,name:'Nhóm '+d.team,createdAt:stamp,updatedAt:stamp,submittedAt:stamp,revision:1,requestId:Date.now().toString(36)+'_'+Math.random().toString(36).slice(2),submitted:true,state:{data:d},meta:{worksheetId:WID,version:'1.0'},progress:5,score:0};
- if(await read(ref))fail('Trình duyệt này đã có bài. Hãy mở Kết quả của em để kiểm tra. Nhóm khác cần dùng hồ sơ trình duyệt riêng.');
+ const record={ownerUid:uid,className:d.cls,studentNo:d.stt,name:d.name,createdAt:stamp,updatedAt:stamp,submittedAt:stamp,revision:1,requestId:Date.now().toString(36)+'_'+Math.random().toString(36).slice(2),submitted:true,state:{data:d},meta:{worksheetId:WID,version:'2.0'},progress:5,score:0};
+ if(await read(ref))fail('Trình duyệt này đã có bài. Hãy mở Kết quả của em để kiểm tra. Học sinh khác cần dùng hồ sơ trình duyệt riêng.');
  const tx=await timed(ref.transaction(old=>old?undefined:record,undefined,false));
  if(!tx.committed||tx.snapshot.val()?.requestId!==record.requestId)fail('Chưa xác nhận bài mới. Hãy kiểm tra Kết quả của em.');
- show('results');receipt(tx.snapshot.val());msg('Máy chủ đã xác nhận bài nộp của nhóm.');
+ show('results');receipt(tx.snapshot.val());msg('Máy chủ đã xác nhận bài nộp của em.');
  window.scrollTo(0,0);
  });
 };
@@ -308,13 +397,31 @@ function displayReview(box,v){
  add(box,'strong','Nhận xét của giáo viên');
  add(box,'p',v.comment||'Chưa có nhận xét.','wrap');
 }
+function showAnswers(box,d){
+ box.replaceChildren();
+ function item(q,a){if(a){add(box,'p',q).style.fontWeight='bold';add(box,'div',a,'wrap')}}
+ if(d.stt){
+ for(const f of fields.filter(f=>/^(case|why)/.test(f.key)))item(f.caption,d.answers[f.key]);
+ for(let i=1;i<=3;i++){
+ item('Lần '+i+' · Điểm cải tiến',d.answers['change'+i]);
+ item('Kết quả lần '+i,d.answers['outcome'+i]);
+ }
+ }
+ questions.forEach((q,i)=>item(q,d.ai[i]));
+ if(d.stt){
+ item('Trò chơi thể hiện điều gì về em?',d.reflection);
+ for(const f of fields)if(/^(game|peer|vote|self)/.test(f.key))item(f.caption,d.answers[f.key]);
+ }
+ ['Ý tưởng','Câu lệnh','Các lần sửa'].forEach((q,i)=>item(q,d.notes[i]));
+}
 function receipt(x,v){
  const box=$('receipt');box.replaceChildren();
  if(!x){add(box,'p','Chưa tìm thấy bài đã nộp trên trình duyệt này.','notice warn');return}
- const d=x.state?.data;if(!check(d))fail('Không đọc được dữ liệu bài.');
+ const d=x.state?.data;if(!check(d,true))fail('Không đọc được dữ liệu bài.');
  $('send').disabled=true;$('send').textContent='Đã nộp bài';
  add(box,'h3',label(d),'notice wrap');add(box,'p','Đã nộp lúc '+new Date(x.submittedAt).toLocaleString('vi-VN'));
  view(d.html,nameForFile(d));
+ const details=add(box,'details','');add(details,'summary','Xem lại phiếu đã nộp');showAnswers(add(details,'div',''),d);
  if(v)displayReview(box,v);else add(box,'p','Đang chờ giáo viên đánh giá. Bấm Làm mới để cập nhật.');
 }
 function results(){
@@ -352,8 +459,8 @@ $('login').onsubmit=e=>{
 async function loadRows(){
  msg('Đang tải danh sách…');
  const [all,reviews]=await Promise.all(['results','reviews'].map(k=>read(path(teacher,k))));
- rows=Object.entries(all||{}).filter(([,x])=>x.submitted&&check(x.state?.data)).map(([uid,x])=>({uid,data:x.state.data,review:reviews?.[uid]}));
- rows.sort((a,b)=>a.data.cls.localeCompare(b.data.cls)||a.data.team-b.data.team);
+ rows=Object.entries(all||{}).filter(([,x])=>x.submitted&&check(x.state?.data,true)).map(([uid,x])=>({uid,data:x.state.data,review:reviews?.[uid]}));
+ rows.sort((a,b)=>a.data.cls.localeCompare(b.data.cls)||(a.data.stt??a.data.team)-(b.data.stt??b.data.team));
  msg();renderRows();
 }
 function renderRows(){
@@ -366,10 +473,8 @@ $('filter').onchange=renderRows;$('reload').onclick=()=>job(loadRows);
 function openGrade(r){
  selected=r;const d=r.data;msg();view(d.html,nameForFile(d));
  $('submission').textContent=label(d);$('grading').hidden=false;$('grading').reset();
- const box=$('evidence');box.replaceChildren();
- [...questions,'Ý tưởng','Câu lệnh','Các lần sửa'].forEach((q,i)=>{
- add(box,'p',q).style.fontWeight='bold';add(box,'div',[...d.ai,...d.notes][i]||'Chưa cung cấp');
- });
+ const box=$('evidence');
+ showAnswers(box,d);
  if(r.review){
  const a=r.review.level?.split('|')[0].replace('Rubric:','').split(',')||[];
  criteria.forEach((_,i)=>$('r'+i).value=a[i]??'');$('comment').value=r.review.comment||'';
@@ -383,7 +488,7 @@ $('grading').onsubmit=e=>{
  const v={score:marks.reduce((a,b)=>a+b,0),level:'Rubric:'+marks.join(',')+'|r1|',comment:$('comment').value.trim()};
  if(!r.uid){
  download(nameForFile(r.data)+'-ketqua.json',JSON.stringify({type:WID+'_review',label:label(r.data),review:v}));
- msg('Hãy gửi tệp kết quả cho nhóm để mở trong mục Kết quả của em.');return;
+ msg('Hãy gửi tệp kết quả cho học sinh để mở trong mục Kết quả của em.');return;
  }
  const user=teacher.auth.currentUser;
  await timed(path(teacher,'reviews',r.uid).set({...v,teacherUid:user.uid,teacherEmail:user.email,studentUid:r.uid,updatedAt:firebase.database.ServerValue.TIMESTAMP}));
@@ -396,7 +501,7 @@ for(const id of ['import','readReview'])$(id).onchange=e=>{
  if(f.size>6500000)fail('Tệp JSON quá lớn.');
  let x;try{x=JSON.parse(await f.text())}catch{fail('Không đọc được tệp JSON.')}
  if(id==='import'){
- if(x?.type!==WID||!check(x.data))fail('Cần chọn gói bài JSON của AI9Game.');
+ if(x?.type!==WID||!check(x.data,true))fail('Cần chọn gói bài JSON của AI9Game.');
  openGrade({data:x.data});
  }else{
  if(x?.type!==WID+'_review'||typeof x.label!=='string'||typeof x.review?.comment!=='string')fail('Cần chọn phiếu kết quả JSON của AI9Game.');
