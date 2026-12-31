@@ -192,7 +192,7 @@ dialog::backdrop{background:#31101977}
 <button id="reload">Cập nhật danh sách</button></div>
 <p id="countWork" role="status" class="sub"></p><div id="teacherRows"></div></div>
 <hr><label>Mở gói bài ngoại tuyến<input type="file" id="import" accept=".json"></label></div>
-<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="rubric"></div>
+<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="markNotice" class="notice warn" role="status" hidden></div><div id="rubric"></div>
 <label>Nhận xét<textarea id="comment" maxlength="1000"></textarea></label><br><button id="publish" class="primary">Trả kết quả</button></form>
 </section>
 </div>
@@ -630,10 +630,10 @@ function leaveBook(id){
  clearBook();show(id);
 }
 $('submitTab').onclick=()=>leaveBook('entry');
-let rows=[],visibleRows=[],reviewsReady=true;
+let rows=[],visibleRows=[];
 const gradeDrafts=new Map();
 function rememberGrade(){
- if(!selected||$('grading').hidden||selected.uid&&!reviewsReady)return;
+ if(!selected||$('grading').hidden)return;
  const edits={marks:criteria.map((_,i)=>$('r'+i).value),comment:$('comment').value};
  if(selected.uid)gradeDrafts.set(selected.uid,edits);
  else selected.edits=edits;
@@ -710,26 +710,41 @@ async function authorizedPanel(u,saved){
  if(own?.offline)restoreOffline(own);
  else if(own?.work){
  const r=rows.find(row=>row.uid===own.work);
- if(r)openGrade(r,own.source);
+ if(r)await openGrade(r,own.source);
  else if(rows.length)msg('Bài đang xem không còn trong danh sách.',true);
  }
+}
+// Firebase grants review access at the student UID, not at the collection.
+async function readMark(row){
+ row.review=await read(path(teacher,'reviews',row.uid));
+ row.unread=false;
 }
 async function loadRows(){
  msg('Đang tải bài của học sinh…');
  $('teacherRows').replaceChildren();$('countWork').textContent='';rows=[];visibleRows=[];
- const [submissions,marks]=await Promise.allSettled(['results','reviews'].map(k=>read(path(teacher,k))));
- if(submissions.status!=='fulfilled'){
+ let submitted;
+ try{submitted=await read(path(teacher,'results'))}
+ catch(error){
  $('countWork').textContent='Không tải được bài. Kiểm tra quyền đọc '+root+'results rồi bấm Cập nhật danh sách.';
- throw submissions.reason;
+ throw error;
  }
- reviewsReady=marks.status==='fulfilled';
- $('statusFilter').disabled=!reviewsReady;
- if(!reviewsReady)$('statusFilter').value='';
- const all=Object.entries(submissions.value||{}).filter(([,x])=>x?.submitted&&!x.deletedAt);
- rows=all.filter(([,x])=>check(x.state?.data,true)).map(([uid,x])=>({uid,data:x.state.data,submittedAt:x.submittedAt||x.updatedAt,review:marks.value?.[uid]}));
+ const all=Object.entries(submitted||{}).filter(([,x])=>x?.submitted&&!x.deletedAt);
+ rows=all.filter(([,x])=>check(x.state?.data,true)).map(([uid,x])=>({uid,data:x.state.data,submittedAt:x.submittedAt||x.updatedAt,unread:true}));
  rows.sort((a,b)=>a.data.cls.localeCompare(b.data.cls)||(a.data.stt??a.data.team)-(b.data.stt??b.data.team)||b.submittedAt-a.submittedAt);
- const warnings=[];
- if(!reviewsReady)warnings.push('Chưa tải được điểm. Thầy cô vẫn có thể xem bài. Hãy cập nhật danh sách trước khi chấm.');
+ // Limit concurrent requests and do not let a failed read block the class.
+ let next=0,done=0;
+ async function worker(){
+ while(next<rows.length){
+ const row=rows[next++];
+ try{await readMark(row)}catch(error){
+ if(error.message==='timeout')return;
+ }
+ done++;$('countWork').textContent='Đã kiểm tra điểm '+done+'/'+rows.length+' bài';
+ }
+ }
+ await Promise.all(Array.from({length:Math.min(12,rows.length)},worker));
+ const warnings=[],unread=rows.filter(r=>r.unread).length;
+ if(unread)warnings.push('Chưa đọc được điểm của '+unread+' bài. Ứng dụng sẽ kiểm tra lại khi mở từng bài.');
  if(all.length!==rows.length)warnings.push('Có '+(all.length-rows.length)+' bài không đúng định dạng.');
  msg(warnings.join(' '),!!warnings.length);renderRows();
 }
@@ -742,16 +757,16 @@ function renderRows(){
  visibleRows=rows.filter(r=>{
  const d=r.data;
  if($('filter').value&&d.cls!==$('filter').value)return false;
- if(status&&!!r.review!==(status==='done'))return false;
+ if(status&&(r.unread||!!r.review!==(status==='done')))return false;
  return /^\d+$/.test(q)?Number(q)===(d.stt??d.team):folded(label(d)).includes(q);
  });
- $('countWork').textContent=visibleRows.length+' / '+rows.length+' bài'+(reviewsReady?' · '+visibleRows.filter(r=>r.review).length+' đã chấm':'');
+ $('countWork').textContent=visibleRows.length+' / '+rows.length+' bài'+' · '+visibleRows.filter(r=>r.review).length+' đã chấm';
  if(!visibleRows.length)add(box,'p',rows.length?'Không tìm thấy bài phù hợp. Hãy thử đổi bộ lọc.':'Chưa có bài nộp trực tuyến.','notice');
  visibleRows.forEach(r=>{
  const row=add(box,'div','','work'),info=add(row,'div','');
  add(info,'strong',workName(r.data));add(info,'small',workTime(r));
  add(row,'div',r.data.title);
- const state=gradeDrafts.has(r.uid)?'Chưa gửi':!reviewsReady?'Chưa tải điểm':r.review?(Number.isFinite(r.review.score)?r.review.score+'/10':'Đã chấm'):'Chưa chấm';
+ const state=gradeDrafts.has(r.uid)?'Chưa gửi':r.unread?'Chưa tải điểm':r.review?(Number.isFinite(r.review.score)?r.review.score+'/10':'Đã chấm'):'Chưa chấm';
  add(row,'div',state,r.review?'marked':'sub');
  const button=add(row,'button','Xem bài');
  button.setAttribute('aria-label','Xem bài '+label(r.data));
@@ -760,8 +775,12 @@ function renderRows(){
 }
 $('searchWork').oninput=$('filter').onchange=$('statusFilter').onchange=()=>{renderRows();savePanel()};
 $('reload').onclick=()=>job(loadRows);
-function openGrade(r,source=false){
+async function openGrade(r,source=false){
  if(!r)return;
+ if(r.unread){
+ const load=async()=>{try{await readMark(r)}catch{r.unread=true}};
+ if(busy)await load();else await job(load);
+ }
  selected=r;const d=r.data;msg();sourceMode(false);view(d.html,nameForFile(d));
  document.body.classList.add('inspecting');
  $('teacherHome').hidden=true;
@@ -784,9 +803,8 @@ function openGrade(r,source=false){
  $('publish').textContent=r.uid?'Lưu và trả kết quả':'Tải phiếu kết quả JSON';
  const pending=r.uid?gradeDrafts.get(r.uid):r.edits;
  if(pending){pending.marks.forEach((mark,i)=>$('r'+i).value=mark);$('comment').value=pending.comment}
- const locked=!!r.uid&&!reviewsReady;
- for(const el of $('grading').elements)el.disabled=locked;
- if(locked)$('publish').textContent='Cần tải lại điểm để chấm';
+ $('markNotice').hidden=!r.unread;
+ $('markNotice').textContent=r.unread?'Chưa đọc được điểm cũ của bài này. Có thể chấm nháp. Khi lưu, ứng dụng sẽ kiểm tra lại trước khi gửi.':'';
  if(source)sourceMode(true);else play();
  savePanel();
  document.querySelector('.grid').scrollIntoView({block:'start'});
@@ -799,9 +817,28 @@ $('grading').onsubmit=e=>{
  download(nameForFile(r.data)+'-ketqua.json',JSON.stringify({type:WID+'_review',label:label(r.data),review:v}));
  msg('Hãy gửi tệp kết quả cho học sinh để mở trong mục Bài của em.');return;
  }
- const user=teacher.auth.currentUser;
- await timed(path(teacher,'reviews',r.uid).set({...v,teacherUid:user.uid,teacherEmail:user.email,studentUid:r.uid,updatedAt:firebase.database.ServerValue.TIMESTAMP}));
- r.review=v;gradeDrafts.delete(r.uid);savePanel();msg('Đã trả kết quả cho '+label(r.data)+'.');
+ const user=teacher?.auth.currentUser;
+ if(!user||user.isAnonymous||$('login').hidden===false)fail('Phiên giáo viên đã hết hạn. Hãy đăng nhập lại.');
+ rememberGrade();
+ if(r.unread){
+ try{await readMark(r)}catch{
+ fail('Chưa đọc được điểm cũ. Điểm đang chấm vẫn là bản nháp. Kiểm tra kết nối và thử lưu lại.');
+ }
+ if(r.review&&!confirm('Bài đã có điểm '+r.review.score+'/10. Thay bằng điểm và nhận xét đang nhập?')){
+ r.unread=true;msg('Chưa gửi. Điểm cũ vẫn được giữ.');return;
+ }
+ }
+ const record={...v,teacherUid:user.uid,teacherEmail:user.email||'',studentUid:r.uid,updatedAt:firebase.database.ServerValue.TIMESTAMP};
+ try{
+ await timed(path(teacher,'reviews',r.uid).set(record));
+ }catch(error){
+ const denied=/permission.denied/i.test(String(error.code||error.message));
+ $('markNotice').hidden=false;
+ $('markNotice').textContent=denied?'Firebase từ chối ghi điểm cho bài này. Kiểm tra quyền giáo viên và quy tắc ghi tại '+root+'reviews/'+r.uid+'.':'Chưa xác nhận được điểm trên máy chủ. Hãy kiểm tra mạng và cập nhật danh sách.';
+ fail('Chưa xác nhận trả điểm. Bản nháp vẫn được giữ trong thẻ này.');
+ }
+ $('markNotice').hidden=true;
+ r.review=v;gradeDrafts.delete(r.uid);savePanel();msg('Đã trả kết quả cho '+label(r.data)+' · '+v.score+'/10.');
  });
 };
 for(const id of ['import','readReview'])$(id).onchange=e=>{
