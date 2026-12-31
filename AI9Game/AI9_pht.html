@@ -177,7 +177,16 @@ dialog::backdrop{background:#31101977}
 </div>
 <p id="codeInfo" role="status" class="sub"></p>
 <div class="row"><button hidden id="issue">Tạo mã nhận bài</button><button hidden id="closeBook">Đóng bài</button></div>
-<div id="receipt"></div><hr>
+<div id="receipt"></div>
+<form id="replacement" hidden>
+<h3>Nộp lại trò chơi</h3>
+<p class="sub">Chọn tệp mới hoặc dán mã đã sửa. Em được thay bài một lần và vẫn dùng mã nhận bài cũ.</p>
+<label>Chọn tệp HTML đã sửa<input id="newFile" type="file" accept=".html,.htm"></label>
+<label>Mã HTML bản sửa<textarea id="newCode" rows="6" spellcheck="false" wrap="off" placeholder="Dán mã HTML tại đây" required></textarea></label>
+<label>Tên trò chơi<input id="newTitle" maxlength="75" required></label>
+<p id="newHint" class="sub" role="status"></p>
+<div class="row"><button type="button" id="tryNew">Chơi thử bản sửa</button><button class="primary" id="resend">Nộp lại</button></div>
+</form><hr>
 <label>Mở phiếu kết quả do giáo viên gửi<input id="readReview" type="file" accept=".json"></label>
 <div id="offlineResult"></div></section>
 <section id="panel" hidden>
@@ -192,7 +201,7 @@ dialog::backdrop{background:#31101977}
 <button id="reload">Cập nhật danh sách</button></div>
 <p id="countWork" role="status" class="sub"></p><div id="teacherRows"></div></div>
 <hr><label>Mở gói bài ngoại tuyến<input type="file" id="import" accept=".json"></label></div>
-<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="markNotice" class="notice warn" role="status" hidden></div><div id="rubric"></div>
+<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><div id="permissionBox" hidden><p class="sub" id="permissionInfo"></p><button type="button" id="unlock">Mở khóa nộp lại</button></div><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="markNotice" class="notice warn" role="status" hidden></div><div id="rubric"></div>
 <label>Nhận xét<textarea id="comment" maxlength="1000"></textarea></label><br><button id="publish" class="primary">Trả kết quả</button></form>
 </section>
 </div>
@@ -372,8 +381,7 @@ function updateSource(html,fallback=''){
  }
  rename();view(html,saveName);msg();
 }
-function parseCode(){
- const raw=$('code').value,state=$('codeState');
+function extractCode(raw){
  let html=raw,error='',extracted=false;
  // Only unwrap a single fenced response. Do not merge separate code blocks.
  const fence=/^[ \t]*(?:```|~~~)[ \t]*(?:html5?|htm)?[ \t]*$/gim;
@@ -392,6 +400,10 @@ function parseCode(){
  if(!error&&bytes>1048576)error='Mã vượt quá 1 MB. Hãy giảm dung lượng trước khi nộp.';
  if(!error&&raw.trim()&&(!html.trimStart().startsWith('<')||!validHTML(html)))error='Hãy dán mã HTML của trò chơi, bỏ phần lời giải thích.';
  if(error)html='';
+ return {html,error,bytes,extracted};
+}
+function parseCode(){
+ const state=$('codeState'),{html,error,bytes,extracted}=extractCode($('code').value);
  state.textContent=error||(html?(extracted?'Đã tách mã HTML · ':'')+Math.ceil(bytes/1024)+' KB':'Tối đa 1 MB');
  state.classList.toggle('bad',!!error);
  $('code').setAttribute('aria-invalid',String(!!error));
@@ -547,16 +559,17 @@ $('saveCode').onclick=()=>{
  download('The-nhan-bai-AI9.txt','HỘI CHỢ TRÒ CHƠI XUÂN\nMã nhận bài: '+$('pin').textContent+'\n'+url+'\nChọn Bài của em, nhập mã rồi bấm Mở bài. Hãy giữ kín mã này.','text/plain;charset=utf-8');
 };
 async function closeVisitor(){
- dropTab('visitor');
+ dropTab('visitor');dropTab('replacement');
  if(visitor){const v=visitor;visitor=null;await v.auth.signOut()}
 }
 function clearBook(){
+ hideReplacement();
  hideTicket();opening=null;$('receipt').replaceChildren();$('offlineResult').replaceChildren();dropTab('review');view('','');
 }
 $('closeBook').onclick=()=>job(async()=>{
  if(visitor){await closeVisitor();clearBook();msg('Đã đóng bài trên thiết bị này.');return}
  if(!confirm('Hãy chắc chắn em đã lưu mã 8 ký tự. Sau khi đăng xuất, em cần mã này để mở lại bài.'))return;
- await student.auth.signOut();
+ await student.auth.signOut();dropTab('replacement');
  try{sessionStorage.removeItem(WID+'_ticket')}catch{}
  ownerCode=ticketUID='';clearBook();resetDraft();
  $('send').disabled=false;$('send').textContent='Nộp bài';rename();show('entry');msg('Đã đăng xuất.');
@@ -590,6 +603,15 @@ $('lookup').onsubmit=e=>{
  });
 };
 function path(ctx,kind,id=''){return ctx.db.ref(root+kind+(id?'/'+id:''))}
+// Keep the value cached while Firebase runs the first transaction callback.
+async function commitExisting(ref,change){
+ const keep=()=>{};
+ ref.on('value',keep,()=>{});
+ try{
+ await read(ref);
+ return await timed(ref.transaction(change,undefined,false));
+ }finally{ref.off('value',keep)}
+}
 async function read(ref){return (await timed(ref.once('value'))).val()}
 $('ok').onclick=()=>{
  $('confirm').close();
@@ -632,15 +654,100 @@ function previousAnswers(box,d){
  selfItems.forEach((t,i)=>item(t,a['self'+i]));
  ['Ý tưởng','Câu lệnh','Các lần sửa'].forEach((q,i)=>item(q,d.notes[i]));
 }
+// The review belongs to the teacher. A grant applies only to the named submission.
+// An expired grant must never be presented as a grade on a newer submission.
+function reviewState(record,id){
+ const level=record?.level||'';
+ if(!level.startsWith('Open:'))return {unlocked:false,review:record||null};
+ const prefix='Open:'+id+'|';
+ if(!id||!level.startsWith(prefix))return {unlocked:false,review:null};
+ const previous=level.slice(prefix.length);
+ return {unlocked:true,review:previous?{...record,level:previous}:null};
+}
+let replacing=null;
+function hideReplacement(){
+ replacing=null;$('replacement').hidden=true;$('replacement').reset();$('newHint').textContent='';
+}
+function offerReplacement(x){
+ replacing=x;$('replacement').hidden=false;
+ const saved=loadTab('replacement');
+ const match=saved?.uid===x.ownerUid&&saved?.id===x.requestId;
+ $('newTitle').value=match?saved.title:x.state.data.title;
+ $('newCode').value=match?saved.code:'';
+ checkReplacement();
+}
+function checkReplacement(){
+ const {html,error,bytes}=extractCode($('newCode').value);
+ const title=$('newTitle').value.trim();
+ const unchanged=html&&html.replace(/\r\n?/g,'\n')===replacing.state.data.html.replace(/\r\n?/g,'\n');
+ $('newHint').textContent=error||(unchanged?'Mã chưa thay đổi. Hãy chọn bản đã sửa.':html?Math.ceil(bytes/1024)+' KB · Bản cũ chỉ được thay sau khi nộp thành công.':'Tối đa 1 MB');
+ $('tryNew').disabled=!html;$('resend').disabled=!html||!title||!!unchanged;
+ return {...replacing.state.data,title,html};
+}
+function rememberReplacement(){
+ if(!replacing)return;
+ const d=checkReplacement();
+ saveTab('replacement',{uid:replacing.ownerUid,id:replacing.requestId,code:$('newCode').value,title:$('newTitle').value});
+ view(d.html,nameForFile(d));
+}
+$('newCode').oninput=$('newTitle').oninput=rememberReplacement;
+$('newFile').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ job(async()=>{
+ if(!/\.html?$/i.test(file.name)||file.size>1048576)fail('Hãy chọn tệp HTML tối đa 1 MB.');
+ const text=await file.text();
+ if(!validHTML(text))fail('Tệp không chứa trò chơi HTML hợp lệ.');
+ $('newCode').value=text;rememberReplacement();
+ });
+};
+$('tryNew').onclick=()=>{
+ const d=checkReplacement();view(d.html,nameForFile(d));preview();
+};
+$('replacement').onsubmit=e=>{
+ e.preventDefault();
+ if(!replacing)return;
+ const old=replacing,d=checkReplacement(),ctx=visitor||student,uid=ctx?.auth.currentUser?.uid;
+ if($('resend').disabled||!check(d,true)||!uid||uid!==old.ownerUid)return;
+ if(!confirm('Nộp lại “'+d.title+'” cho '+label(old.state.data)+'? Bản mới sẽ thay bài cũ và chờ giáo viên chấm lại.'))return;
+ job(async()=>{
+ const ref=path(ctx,'results',uid);
+ const [latest,mark]=await Promise.all([read(ref),read(path(ctx,'reviews',uid))]);
+ if(!latest||latest.requestId!==old.requestId||!reviewState(mark,old.requestId).unlocked)
+ fail('Bài đã thay đổi hoặc giáo viên đã khóa lại. Bấm Làm mới để kiểm tra.');
+ const id=crypto.randomUUID();
+ const tx=await commitExisting(ref,current=>{
+ if(!current||current.ownerUid!==uid||current.requestId!==old.requestId||!current.submitted)return;
+ // The original submittedAt and identity fields are immutable in the shared rules.
+ return {...current,requestId:id,revision:(Number(current.revision)||1)+1,
+ updatedAt:firebase.database.ServerValue.TIMESTAMP,state:{...current.state,data:d}};
+ });
+ if(!tx.committed||tx.snapshot.val()?.requestId!==id)fail('Chưa thay được bài. Bấm Làm mới để kiểm tra.');
+ const updated=tx.snapshot.val();
+ dropTab('replacement');
+ if(!visitor){
+ ownerAccess(updated);
+ if(loadTab('student')?.fields?.fullname?.trim()===d.name){
+ $('code').value=d.html;$('title').value=d.title;fileName=fileHTML='';
+ $('filename').textContent='Chọn hoặc kéo thả tệp HTML vào đây';selectSource(true);saveStudent();
+ }
+ }
+ receipt(updated);msg('Đã nộp lại thành công. Mã nhận bài vẫn giữ nguyên.');
+ });
+};
 function receipt(x,v){
+ hideReplacement();
  const box=$('receipt');box.replaceChildren();
  if(!x){add(box,'p','Nếu đã nộp ở máy khác, em hãy nhập mã nhận bài ở trên.','notice warn');return}
  const d=x.state?.data;if(!check(d,true))fail('Không đọc được dữ liệu bài.');
  if(!visitor){$('send').disabled=true;$('send').textContent='Đã nộp bài'}
- add(box,'h3',label(d),'notice wrap');add(box,'p','Đã nộp lúc '+new Date(x.submittedAt).toLocaleString('vi-VN'));
+ add(box,'h3',label(d),'notice wrap');add(box,'p',(x.revision>1?'Đã nộp lại lúc ':'Đã nộp lúc ')+new Date(x.revision>1?x.updatedAt:x.submittedAt).toLocaleString('vi-VN'));
  view(d.html,nameForFile(d));
  previousAnswers(box,d);
- if(v)displayReview(box,v);else add(box,'p','Đang chờ giáo viên đánh giá. Bấm Làm mới để cập nhật.');
+ const status=reviewState(v,x.requestId);
+ if(status.review)displayReview(box,status.review);
+ else if(!status.unlocked)add(box,'p','Đang chờ giáo viên đánh giá. Bấm Làm mới để cập nhật.');
+ if(status.unlocked){add(box,'p','Giáo viên đã mở khóa cho em nộp lại.','notice');offerReplacement(x)}
 }
 function results(){
  show('results');clearBook();
@@ -649,7 +756,7 @@ function results(){
  if(!visitor&&loadTab('visitor')){
  const ctx=await connect(WID+'_lookup');
  if(ctx.auth.currentUser?.uid===loadTab('visitor'))visitor=ctx;
- else dropTab('visitor');
+ else {dropTab('visitor');dropTab('replacement')}
  }
  if(visitor)return visitorBook();
  const uid=await studentSession(false),x=uid&&await read(path(student,'results',uid));
@@ -668,7 +775,7 @@ let rows=[],visibleRows=[];
 const gradeDrafts=new Map();
 function rememberGrade(){
  if(!selected||$('grading').hidden)return;
- const edits={marks:criteria.map((_,i)=>$('r'+i).value),comment:$('comment').value};
+ const edits={requestId:selected.requestId,marks:criteria.map((_,i)=>$('r'+i).value),comment:$('comment').value};
  if(selected.uid)gradeDrafts.set(selected.uid,edits);
  else selected.edits=edits;
  savePanel();
@@ -750,7 +857,9 @@ async function authorizedPanel(u,saved){
 }
 // Firebase grants review access at the student UID, not at the collection.
 async function readMark(row){
- row.review=await read(path(teacher,'reviews',row.uid));
+ const record=await read(path(teacher,'reviews',row.uid));
+ Object.assign(row,reviewState(record,row.requestId));
+ row.markStamp=record?.updatedAt||null;
  row.unread=false;
 }
 async function loadRows(){
@@ -763,8 +872,12 @@ async function loadRows(){
  throw error;
  }
  const all=Object.entries(submitted||{}).filter(([,x])=>x?.submitted&&!x.deletedAt);
- rows=all.filter(([,x])=>check(x.state?.data,true)).map(([uid,x])=>({uid,data:x.state.data,submittedAt:x.submittedAt||x.updatedAt,unread:true}));
+ rows=all.filter(([,x])=>check(x.state?.data,true)).map(([uid,x])=>({uid,data:x.state.data,requestId:x.requestId,revision:x.revision||1,submittedAt:x.revision>1?x.updatedAt:x.submittedAt||x.updatedAt,unread:true}));
  rows.sort((a,b)=>a.data.cls.localeCompare(b.data.cls)||(a.data.stt??a.data.team)-(b.data.stt??b.data.team)||b.submittedAt-a.submittedAt);
+ for(const row of rows){
+ const draft=gradeDrafts.get(row.uid);
+ if(draft&&(draft.requestId!==undefined?draft.requestId!==row.requestId:row.revision>1))gradeDrafts.delete(row.uid);
+ }
  // Limit concurrent requests and do not let a failed read block the class.
  let next=0,done=0;
  async function worker(){
@@ -800,7 +913,7 @@ function renderRows(){
  const row=add(box,'div','','work'),info=add(row,'div','');
  add(info,'strong',workName(r.data));add(info,'small',workTime(r));
  add(row,'div',r.data.title);
- const state=gradeDrafts.has(r.uid)?'Chưa gửi':r.unread?'Chưa tải điểm':r.review?(Number.isFinite(r.review.score)?r.review.score+'/10':'Đã chấm'):'Chưa chấm';
+ const state=r.unlocked?'Đã mở khóa':r.revision>1&&!r.review&&!r.unread&&!gradeDrafts.has(r.uid)?'Đã nộp lại':gradeDrafts.has(r.uid)?'Chưa gửi':r.unread?'Chưa tải điểm':r.review?(Number.isFinite(r.review.score)?r.review.score+'/10':'Đã chấm'):'Chưa chấm';
  add(row,'div',state,r.review?'marked':'sub');
  const button=add(row,'button','Xem bài');
  button.setAttribute('aria-label','Xem bài '+label(r.data));
@@ -827,6 +940,7 @@ async function openGrade(r,source=false){
  $('submittedInfo').textContent=(r.uid?'Bài '+(index+1)+'/'+visibleRows.length+' · '+workTime(r):'Bài ngoại tuyến')+' · '+Math.ceil(new Blob([d.html]).size/1024)+' KB';
  $('viewer').scrollTop=0;
  $('submission').textContent=label(d);$('grading').hidden=false;$('grading').reset();
+ updatePermission(r);
  const box=$('evidence');
  box.replaceChildren();previousAnswers(box,d);
  renderRubric(r.review?.level?.endsWith('|r1|'));
@@ -843,6 +957,49 @@ async function openGrade(r,source=false){
  savePanel();
  document.querySelector('.grid').scrollIntoView({block:'start'});
 }
+function updatePermission(r){
+ $('permissionBox').hidden=!r.uid||!r.requestId;
+ $('unlock').disabled=!!r.unread;
+ $('unlock').textContent=r.unlocked?'Khóa lại':'Mở khóa nộp lại';
+ $('permissionInfo').textContent=r.unlocked?'Đang chờ bản sửa. Khi học sinh nộp lại, điểm cũ sẽ không áp dụng cho bản mới.':
+ (r.revision>1?'Học sinh đã nộp lại. ':'')+'Cho phép thay bài một lần nếu trò chơi bị lỗi.';
+ $('publish').disabled=!!r.unlocked;
+ for(const el of $('grading').querySelectorAll('select,textarea'))el.disabled=!!r.unlocked;
+}
+async function verifyVersion(r){
+ if(!r.requestId)return;
+ const latest=await read(path(teacher,'results',r.uid));
+ if(latest?.requestId!==r.requestId)fail('Bài đã được thay đổi. Hãy quay về danh sách và bấm Cập nhật danh sách trước khi tiếp tục.');
+}
+$('unlock').onclick=()=>{
+ const r=selected,user=teacher?.auth.currentUser;
+ if(!r?.uid||!user||user.isAnonymous||!r.requestId||r.unread)return;
+ const action=r.unlocked?'Khóa lại và giữ nguyên bài hiện tại':'Cho phép nộp lại một lần';
+ if(!confirm(action+' · '+label(r.data)+'?'))return;
+ job(async()=>{
+ await verifyVersion(r);
+ const ref=path(teacher,'reviews',r.uid);
+ const current=await read(ref);
+ const state=reviewState(current,r.requestId);
+ if(state.unlocked!==r.unlocked||(current?.updatedAt||null)!==r.markStamp)fail('Trạng thái chấm đã thay đổi. Hãy cập nhật danh sách.');
+ const previous=state.review;
+ const next=state.unlocked&&!previous?null:{
+  studentUid:r.uid,teacherUid:user.uid,teacherEmail:user.email||'',
+  score:previous?.score??0,comment:previous?.comment||'',
+  level:state.unlocked?previous.level:'Open:'+r.requestId+'|'+(previous?.level||''),
+  updatedAt:firebase.database.ServerValue.TIMESTAMP
+ };
+ const changed=await commitExisting(ref,old=>{
+ if((old?.updatedAt||null)!==r.markStamp||old?.level!==current?.level)return;
+ return next;
+ });
+ if(!changed.committed)fail('Điểm đã thay đổi. Hãy cập nhật danh sách.');
+ const mark=changed.snapshot.val();
+ Object.assign(r,reviewState(mark,r.requestId));r.markStamp=mark?.updatedAt||null;
+ updatePermission(r);
+ msg(r.unlocked?'Đã mở khóa. Học sinh vào Bài của em và bấm Làm mới để nộp lại.':'Đã khóa lại. Bài hiện tại được giữ nguyên.');
+ });
+};
 $('grading').onsubmit=e=>{
  e.preventDefault();job(async()=>{
  const marks=criteria.map((_,i)=>Number($('r'+i).value)),r=selected;
@@ -862,10 +1019,22 @@ $('grading').onsubmit=e=>{
  r.unread=true;msg('Chưa gửi. Điểm cũ vẫn được giữ.');return;
  }
  }
+ await verifyVersion(r);
+ if(r.requestId){
+ const current=await read(path(teacher,'reviews',r.uid));
+ if(reviewState(current,r.requestId).unlocked||(current?.updatedAt||null)!==r.markStamp)
+ fail('Trạng thái bài đã thay đổi. Hãy cập nhật danh sách trước khi chấm.');
+ }
  const record={...v,teacherUid:user.uid,teacherEmail:user.email||'',studentUid:r.uid,updatedAt:firebase.database.ServerValue.TIMESTAMP};
  try{
- await timed(path(teacher,'reviews',r.uid).set(record));
+ const ref=path(teacher,'reviews',r.uid);
+ if(r.requestId){
+ const tx=await commitExisting(ref,old=>(old?.updatedAt||null)===r.markStamp?record:undefined);
+ if(!tx.committed)fail('Trạng thái chấm đã thay đổi. Hãy tải lại danh sách.');
+ r.markStamp=tx.snapshot.val().updatedAt;
+ }else await timed(ref.set(record));
  }catch(error){
+ if(error.local)throw error;
  const denied=/permission.denied/i.test(String(error.code||error.message));
  $('markNotice').hidden=false;
  $('markNotice').textContent=denied?'Firebase từ chối ghi điểm cho bài này. Kiểm tra quyền giáo viên và quy tắc ghi tại '+root+'reviews/'+r.uid+'.':'Chưa xác nhận được điểm trên máy chủ. Hãy kiểm tra mạng và cập nhật danh sách.';
