@@ -2,36 +2,49 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
 <title>Hái lộc đầu xuân</title>
 <style>
-body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
-h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
-p{margin:6px}
-a{color:#ffd84d}
-button.nut{padding:10px 24px;margin:6px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
-#tin{min-height:28px;font-weight:bold;font-size:20px;color:#ffd84d}
-#cay{position:relative;width:800px;height:400px;margin:4px auto}
-.nu{position:absolute;width:64px;height:64px;padding:0;border:0;background:none;cursor:pointer}
-.nu i{display:block;width:26px;height:34px;margin:15px auto;background:#e8a900;border-radius:50% 50% 45% 45%;border-bottom:9px solid #3f8f3a;box-sizing:border-box}
-.nu:hover i{background:#ffe23d}
+@font-face{font-family:TieuDe;src:url(AI9Game_Font.woff2)}
+*{box-sizing:border-box}
+body{margin:0 auto;width:1000px;background:#7e1414;color:#fff1cc;font:18px/1.35 Arial,sans-serif;text-align:center}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 0 6px}
+h1,h2{margin:0;font:800 30px/1.25 TieuDe,Arial,sans-serif;color:#ffd45c}
+header a{justify-self:start;color:#fff1cc;font-weight:bold;text-decoration:none;border:2px solid #c98f1f;border-radius:8px;padding:6px 12px}
+header a:hover{background:#a01c1c}
+.so{grid-column:3;justify-self:end;display:flex;gap:18px}
+.so b{color:#ffd45c;font-size:24px}
+p{margin:4px 0 8px}
+button{font:bold 18px Arial,sans-serif;color:#5c0b0b;background:#ffd45c;border:0;border-radius:8px;padding:10px 24px;cursor:pointer}
+button:hover{background:#ffe59a}
+a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#tin{min-height:28px;margin:6px 0;font-weight:bold;font-size:20px;color:#ffd45c}
+footer{padding:8px 0;font-size:15px}
+#cay{position:relative;width:800px;height:400px;margin:-16px auto 0}
+.nu{position:absolute;width:64px;height:64px;padding:0;background:none}
+.nu:hover{background:none}
+.nu i{display:block;width:26px;height:34px;margin:15px auto;background:#ffcf24;border-radius:50% 50% 45% 45%;border-bottom:9px solid #4f9a3a}
+.nu:hover i{background:#fff1cc}
 .nu:disabled{cursor:default}
-#the{width:640px;min-height:64px;margin:auto;padding:12px;border:3px solid #f4c430;border-radius:10px;background:#fffaf0;color:#7a0c0c;font-size:21px;box-sizing:border-box}
+#the{display:flex;align-items:center;justify-content:center;width:760px;height:66px;margin:0 auto 8px;padding:8px 16px;border-radius:12px;background:#fff8e6;color:#4a1510;font-size:22px;font-weight:bold}
 </style>
 </head>
 <body>
+<header>
+<a href="AI9Game_TrangChu.html">‹ Các trò chơi khác</a>
 <h1>Hái lộc đầu xuân</h1>
+<div class="so"><span>Còn lại: <b id="con">12</b> nụ</span></div>
+</header>
 <p>Các bạn lần lượt bấm vào một nụ hoa để nhận lộc: lời chúc hoặc thử thách vui.</p>
 <div id="cay"></div>
 <div id="the"></div>
-<p>Còn lại <b id="con">12</b> nụ</p>
-<button class="nut" id="moi">Chơi lại</button>
-<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
-<p><small><a href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<button id="moi">Chơi lại</button>
+<footer>Trò chơi có AI hỗ trợ viết mã</footer>
 <script>
 const $ = id => document.getElementById(id);
 function hoa(mau, nhuy) {
   let s = '<svg viewBox="-20 -20 40 40" width="100%" height="100%">';
-  for (let i = 0; i < 5; i++) s += '<circle cx="' + 9 * Math.sin(i * 1.257) + '" cy="' + -9 * Math.cos(i * 1.257) + '" r="8" fill="' + mau + '"/>';
+  for (let i = 0; i < 5; i++) s += '<circle cx="' + 9 * Math.sin(i * 1.257) + '" cy="' + -9 * Math.cos(i * 1.257) + '" r="8" fill="' + mau + '" stroke="#d99a00"/>';
   return s + '<circle r="5" fill="' + nhuy + '"/></svg>';
 }
 
@@ -55,12 +68,12 @@ function batDau() {
   const loc = LOC.slice();
   for (let i = loc.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [loc[i], loc[j]] = [loc[j], loc[i]]; }
   con = 12; $("con").textContent = con; $("the").textContent = "Bấm một nụ hoa để hái lộc!";
-  $("cay").innerHTML = '<svg width="800" height="400"><g stroke="#6b3d1a" fill="none" stroke-linecap="round"><path d="M400 350V190" stroke-width="24"/><path d="M400 290L245 265L140 180M245 265L300 180M400 240L360 70M400 230L475 85M400 280L550 265L625 195M550 265L510 180M400 220L570 90M600 220L670 115M300 180L220 100" stroke-width="10"/></g><path d="M330 335H470L450 398H350Z" fill="#c9601f"/></svg>';
+  $("cay").innerHTML = '<svg width="800" height="400"><g stroke="#c08a56" fill="none" stroke-linecap="round"><path d="M400 350V190" stroke-width="24"/><path d="M400 290L245 265L140 180M245 265L300 180M400 240L360 70M400 230L475 85M400 280L550 265L625 195M550 265L510 180M400 220L570 90M600 220L670 115M300 180L220 100" stroke-width="10"/></g><path d="M335 345H465L448 398H352Z" fill="#2f6fae"/><path d="M325 332H475V350H325Z" fill="#fff8e6"/></svg>';
   CHO.forEach(([x, y], i) => {
     const n = document.createElement("button");
     n.className = "nu"; n.innerHTML = "<i></i>"; n.style.left = x + "px"; n.style.top = y + "px";
     n.onclick = () => {
-      n.innerHTML = hoa("#ffe23d", "#d9730d"); n.disabled = true;
+      n.innerHTML = hoa("#ffcf24", "#c8641a"); n.disabled = true;
       $("the").textContent = loc[i]; $("con").textContent = --con;
     };
     $("cay").append(n);
@@ -68,6 +81,8 @@ function batDau() {
 }
 $("moi").onclick = batDau;
 batDau();
+// Phóng to hoặc thu nhỏ cả trang cho vừa màn hình
+(onresize = () => { document.documentElement.style.zoom = Math.min(innerWidth / 1020, innerHeight / 640); })();
 </script>
 </body>
 </html>

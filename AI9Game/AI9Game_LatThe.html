@@ -2,29 +2,60 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
 <title>Lật thẻ ngày Tết</title>
 <style>
-body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:19px}
-h1{margin:12px 0 4px;color:#ffd84d}
-p{margin:8px}
-#ban{display:grid;grid-template-columns:repeat(4,150px);gap:10px;justify-content:center;margin:12px}
-.the{height:96px;border:3px solid #f4c430;border-radius:10px;background:#b8221f;color:#ffd84d;font-size:21px;font-weight:bold;cursor:pointer}
-.the.mo{background:#fffaf0;color:#a01010}
-.the.xong{background:#ffe9a6;color:#5c0b0b;cursor:default}
-#moi{padding:10px 24px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
-#tin{min-height:26px;font-weight:bold;color:#ffd84d}
+@font-face{font-family:TieuDe;src:url(AI9Game_Font.woff2)}
+*{box-sizing:border-box}
+body{margin:0 auto;width:1000px;background:#7e1414;color:#fff1cc;font:18px/1.35 Arial,sans-serif;text-align:center}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 0 6px}
+h1,h2{margin:0;font:800 30px/1.25 TieuDe,Arial,sans-serif;color:#ffd45c}
+header a{justify-self:start;color:#fff1cc;font-weight:bold;text-decoration:none;border:2px solid #c98f1f;border-radius:8px;padding:6px 12px}
+header a:hover{background:#a01c1c}
+.so{grid-column:3;justify-self:end;display:flex;gap:18px}
+.so b{color:#ffd45c;font-size:24px}
+p{margin:4px 0 8px}
+button{font:bold 18px Arial,sans-serif;color:#5c0b0b;background:#ffd45c;border:0;border-radius:8px;padding:10px 24px;cursor:pointer}
+button:hover{background:#ffe59a}
+a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#tin{min-height:28px;margin:6px 0;font-weight:bold;font-size:20px;color:#ffd45c}
+footer{padding:8px 0;font-size:15px}
+#ban{display:grid;grid-template-columns:repeat(4,170px);gap:10px;justify-content:center;margin:10px 0}
+.the{height:97px;padding:2px;border:3px solid #ffd45c;border-radius:10px;background:#b8221f;color:#4a1510;font-size:17px}
+.the:hover{background:#cf3430}
+.the svg{display:block;margin:auto;width:62px;height:62px}
+.the.mo{background:#fff8e6;border-color:#fff8e6}
+.the.xong{background:#ffe59a;cursor:default}
 </style>
 </head>
 <body>
+<header>
+<a href="AI9Game_TrangChu.html">‹ Các trò chơi khác</a>
 <h1>Lật thẻ ngày Tết</h1>
-<p>Mỗi lượt lật 2 thẻ. Tìm đủ 8 cặp với ít lượt nhất. Số lượt: <b id="luot">0</b></p>
+<div class="so"><span>Số lượt: <b id="luot">0</b></span></div>
+</header>
+<p>Mỗi lượt lật 2 thẻ. Tìm đủ 8 cặp với ít lượt nhất.</p>
 <div id="ban"></div>
 <div id="tin"></div>
 <button id="moi">Chơi lại</button>
-<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
-<p><small><a style="color:#ffd84d" href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<footer>Trò chơi có AI hỗ trợ viết mã</footer>
 <script>
-const TEN = ["Bánh chưng", "Hoa mai", "Hoa đào", "Lì xì", "Đèn lồng", "Câu đối", "Mâm ngũ quả", "Múa lân"];
+function hoa(mau, nhuy) {
+  let s = "";
+  for (let i = 0; i < 5; i++) s += '<circle cx="32" cy="19" r="12" fill="' + mau + '" stroke="' + nhuy + '" transform="rotate(' + i * 72 + ' 32 32)"/>';
+  return s + '<circle cx="32" cy="32" r="7" fill="' + nhuy + '"/>';
+}
+const HINH = {
+  "Bánh chưng": '<path d="M8 8H56V56H8Z" fill="#3f8f3a"/><path d="M8 8L56 56M56 8L8 56" stroke="#2f7030" stroke-width="2"/><path d="M24 8V56M40 8V56M8 24H56M8 40H56" stroke="#ffe59a" stroke-width="3"/>',
+  "Hoa mai": hoa("#ffcf24", "#c8641a"),
+  "Hoa đào": hoa("#f58fae", "#a8234e"),
+  "Lì xì": '<rect x="15" y="5" width="34" height="54" rx="4" fill="#dd1717" stroke="#e0a52e" stroke-width="3"/><path d="M15 17L32 31L49 17" fill="none" stroke="#e0a52e" stroke-width="3"/><circle cx="32" cy="39" r="7" fill="#ffd45c"/>',
+  "Đèn lồng": '<path d="M32 2V12M32 48V62M26 50V60M38 50V60" stroke="#c98f1f" stroke-width="3"/><ellipse cx="32" cy="30" rx="24" ry="18" fill="#dd1717"/><path d="M32 12V48M20 15Q12 30 20 45M44 15Q52 30 44 45" fill="none" stroke="#ffd45c" stroke-width="2"/><path d="M22 10H42V15H22ZM22 45H42V50H22Z" fill="#e0a52e"/>',
+  "Câu đối": '<path d="M10 4H27V60H10ZM37 4H54V60H37Z" fill="#dd1717" stroke="#e0a52e" stroke-width="3"/><path d="M15 14H22M18.5 14V22M15 28H22M15 34L22 40M22 34L15 40M15 47H22V53H15ZM42 14H49V20H42ZM45.5 26V34M42 30H49M42 40H49M45.5 40V52M42 52H49" fill="none" stroke="#ffd45c" stroke-width="2.5"/>',
+  "Mâm ngũ quả": '<circle cx="32" cy="22" r="14" fill="#e88a1a"/><circle cx="17" cy="31" r="10" fill="#c41c1c"/><circle cx="47" cy="31" r="10" fill="#f2c230"/><path d="M8 26Q14 48 34 44Q18 40 14 24Z" fill="#4f9a3a"/><g fill="#7a3f8c"><circle cx="27" cy="36" r="4"/><circle cx="35" cy="36" r="4"/><circle cx="31" cy="42" r="4"/></g><path d="M4 43H60L46 52L50 60H14L18 52Z" fill="#2f6fae"/>',
+  "Múa lân": '<path d="M8 26Q32 -10 56 26V44Q32 66 8 44Z" fill="#dd1717" stroke="#e0a52e" stroke-width="3"/><path d="M32 4L37 15H27Z" fill="#ffd45c"/><circle cx="21" cy="28" r="8" fill="#fff"/><circle cx="43" cy="28" r="8" fill="#fff"/><circle cx="22" cy="29" r="4"/><circle cx="42" cy="29" r="4"/><circle cx="32" cy="37" r="4" fill="#ffd45c"/><path d="M15 44Q32 56 49 44" fill="none" stroke="#fff" stroke-width="5"/>'
+};
+const TEN = Object.keys(HINH), LUNG = "<svg viewBox='0 0 64 64'>" + hoa("#ffcf24", "#c8641a") + "</svg>";
 const $ = id => document.getElementById(id);
 let luot, cap, mo, khoa, hen;
 
@@ -36,7 +67,7 @@ function batDau() {
   for (let i = bo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bo[i], bo[j]] = [bo[j], bo[i]]; }
   for (const ten of bo) {
     const the = document.createElement("button");
-    the.className = "the"; the.textContent = "Tết"; the.dataset.ten = ten;
+    the.className = "the"; the.innerHTML = LUNG; the.ariaLabel = "Thẻ úp"; the.dataset.ten = ten;
     the.onclick = () => lat(the);
     $("ban").append(the);
   }
@@ -44,7 +75,8 @@ function batDau() {
 
 function lat(the) {
   if (khoa || the.classList.contains("mo") || the.classList.contains("xong")) return;
-  the.classList.add("mo"); the.textContent = the.dataset.ten; mo.push(the);
+  the.classList.add("mo"); the.ariaLabel = the.dataset.ten;
+  the.innerHTML = "<svg viewBox='0 0 64 64'>" + HINH[the.dataset.ten] + "</svg>" + the.dataset.ten; mo.push(the);
   if (mo.length < 2) return;
   $("luot").textContent = ++luot;
   const [a, b] = mo;
@@ -53,11 +85,13 @@ function lat(the) {
     if (++cap === TEN.length) $("tin").textContent = "Hoàn thành sau " + luot + " lượt! Chúc mừng năm mới!";
   } else {
     khoa = true;
-    hen = setTimeout(() => { for (const t of mo) { t.className = "the"; t.textContent = "Tết"; } mo = []; khoa = false; }, 900);
+    hen = setTimeout(() => { for (const t of mo) { t.className = "the"; t.innerHTML = LUNG; t.ariaLabel = "Thẻ úp"; } mo = []; khoa = false; }, 900);
   }
 }
 $("moi").onclick = batDau;
 batDau();
+// Phóng to hoặc thu nhỏ cả trang cho vừa màn hình
+(onresize = () => { document.documentElement.style.zoom = Math.min(innerWidth / 1020, innerHeight / 640); })();
 </script>
 </body>
 </html>

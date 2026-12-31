@@ -2,43 +2,60 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
 <title>Dọn nhà đón Tết</title>
 <style>
-body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
-h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
-p{margin:6px}
-a{color:#ffd84d}
-button.nut{padding:10px 24px;margin:6px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
-#tin{min-height:28px;font-weight:bold;font-size:20px;color:#ffd84d}
-#nha{position:relative;width:800px;height:440px;margin:8px auto;border:4px solid #f4c430;overflow:hidden;user-select:none}
+@font-face{font-family:TieuDe;src:url(AI9Game_Font.woff2)}
+*{box-sizing:border-box}
+body{margin:0 auto;width:1000px;background:#7e1414;color:#fff1cc;font:18px/1.35 Arial,sans-serif;text-align:center}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 0 6px}
+h1,h2{margin:0;font:800 30px/1.25 TieuDe,Arial,sans-serif;color:#ffd45c}
+header a{justify-self:start;color:#fff1cc;font-weight:bold;text-decoration:none;border:2px solid #c98f1f;border-radius:8px;padding:6px 12px}
+header a:hover{background:#a01c1c}
+.so{grid-column:3;justify-self:end;display:flex;gap:18px}
+.so b{color:#ffd45c;font-size:24px}
+p{margin:4px 0 8px}
+button{font:bold 18px Arial,sans-serif;color:#5c0b0b;background:#ffd45c;border:0;border-radius:8px;padding:10px 24px;cursor:pointer}
+button:hover{background:#ffe59a}
+a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#tin{min-height:28px;margin:6px 0;font-weight:bold;font-size:20px;color:#ffd45c}
+footer{padding:8px 0;font-size:15px}
+#nha{position:relative;width:808px;height:448px;margin:0 auto;border:4px solid #ffd45c;border-radius:12px;overflow:hidden;user-select:none}
 #toi{position:absolute;inset:0;background:#2b2118;opacity:.65;pointer-events:none}
 .ban{position:absolute;width:64px;height:64px;cursor:pointer}
 .ban svg{pointer-events:none}
+#man{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:#5d0d0df2;font-size:21px;line-height:1.6}
+#man button{font-size:22px;padding:12px 32px}
 </style>
 </head>
 <body>
+<header>
+<a href="AI9Game_TrangChu.html">‹ Các trò chơi khác</a>
 <h1>Dọn nhà đón Tết</h1>
-<p>Bấm chuột vào bụi và mạng nhện trước khi chúng biến mất. Mỗi vết bẩn được 1 điểm, chơi trong 30 giây.</p>
-<p>Điểm: <b id="diem">0</b> &nbsp; Thời gian: <b id="gio">30</b></p>
+<div class="so"><span>Điểm: <b id="diem">0</b></span><span>Thời gian: <b id="gio">30</b></span></div>
+</header>
+<p>Bấm chuột vào bụi và mạng nhện trước khi chúng biến mất.</p>
 <div id="nha">
 <svg width="800" height="440">
 <rect width="800" height="330" fill="#ffe2a8"/><rect y="330" width="800" height="110" fill="#b5723a"/>
 <rect x="60" y="60" width="170" height="150" fill="#9fdcf5" stroke="#8a4b1c" stroke-width="10"/><path d="M145 60V210M60 135H230" stroke="#8a4b1c" stroke-width="6"/>
-<rect x="330" y="40" width="50" height="190" fill="#d11515"/><rect x="530" y="40" width="50" height="190" fill="#d11515"/>
-<text x="355" y="105" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">Phúc</text><text x="355" y="175" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">Lộc</text>
-<text x="555" y="105" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">An</text><text x="555" y="175" fill="#ffd84d" font-size="16" font-weight="bold" text-anchor="middle">Khang</text>
+<rect x="318" y="40" width="74" height="190" fill="#b8221f" stroke="#e0a52e" stroke-width="4"/><rect x="518" y="40" width="74" height="190" fill="#b8221f" stroke="#e0a52e" stroke-width="4"/>
+<text x="355" y="105" fill="#ffd45c" font-size="20" font-family="TieuDe,Arial" text-anchor="middle">Phúc</text><text x="355" y="175" fill="#ffd45c" font-size="20" font-family="TieuDe,Arial" text-anchor="middle">Lộc</text>
+<text x="555" y="105" fill="#ffd45c" font-size="20" font-family="TieuDe,Arial" text-anchor="middle">An</text><text x="555" y="175" fill="#ffd45c" font-size="20" font-family="TieuDe,Arial" text-anchor="middle">Khang</text>
 <rect x="340" y="270" width="230" height="16" fill="#7a3f14"/><path d="M360 286V390M550 286V390" stroke="#7a3f14" stroke-width="12"/>
 <rect x="410" y="225" width="55" height="45" fill="#3f8f3a"/><path d="M437 225V270M410 247H465" stroke="#ffe9a6" stroke-width="4"/>
 <path d="M690 350V180M690 260L640 190M690 230L745 160" stroke="#6b3d1a" stroke-width="9" fill="none"/>
-<g fill="#ffd400"><circle cx="690" cy="170" r="14"/><circle cx="640" cy="185" r="14"/><circle cx="745" cy="155" r="14"/><circle cx="665" cy="215" r="11"/><circle cx="720" cy="195" r="11"/></g>
+<g fill="#ffcf24" stroke="#d99a00"><circle cx="690" cy="160.9" r="7.8" transform="rotate(0 690 170)"/><circle cx="690" cy="160.9" r="7.8" transform="rotate(72 690 170)"/><circle cx="690" cy="160.9" r="7.8" transform="rotate(144 690 170)"/><circle cx="690" cy="160.9" r="7.8" transform="rotate(216 690 170)"/><circle cx="690" cy="160.9" r="7.8" transform="rotate(288 690 170)"/><circle cx="640" cy="175.9" r="7.8" transform="rotate(0 640 185)"/><circle cx="640" cy="175.9" r="7.8" transform="rotate(72 640 185)"/><circle cx="640" cy="175.9" r="7.8" transform="rotate(144 640 185)"/><circle cx="640" cy="175.9" r="7.8" transform="rotate(216 640 185)"/><circle cx="640" cy="175.9" r="7.8" transform="rotate(288 640 185)"/><circle cx="745" cy="145.9" r="7.8" transform="rotate(0 745 155)"/><circle cx="745" cy="145.9" r="7.8" transform="rotate(72 745 155)"/><circle cx="745" cy="145.9" r="7.8" transform="rotate(144 745 155)"/><circle cx="745" cy="145.9" r="7.8" transform="rotate(216 745 155)"/><circle cx="745" cy="145.9" r="7.8" transform="rotate(288 745 155)"/><circle cx="665" cy="208" r="6" transform="rotate(0 665 215)"/><circle cx="665" cy="208" r="6" transform="rotate(72 665 215)"/><circle cx="665" cy="208" r="6" transform="rotate(144 665 215)"/><circle cx="665" cy="208" r="6" transform="rotate(216 665 215)"/><circle cx="665" cy="208" r="6" transform="rotate(288 665 215)"/><circle cx="720" cy="188" r="6" transform="rotate(0 720 195)"/><circle cx="720" cy="188" r="6" transform="rotate(72 720 195)"/><circle cx="720" cy="188" r="6" transform="rotate(144 720 195)"/><circle cx="720" cy="188" r="6" transform="rotate(216 720 195)"/><circle cx="720" cy="188" r="6" transform="rotate(288 720 195)"/></g>
 <path d="M650 345H730L718 415H662Z" fill="#a33a1a"/>
 </svg>
 <div id="toi"></div>
+<div id="man">
+<h2 id="tieude">Luật chơi</h2>
+<div id="noidung">Chơi trong 30 giây.<br>Mỗi vết bẩn được 1 điểm. Dọn càng nhiều, nhà càng sáng.</div>
+<button id="nut">Bắt đầu</button>
 </div>
-<div id="tin"></div>
-<button class="nut" id="nut">Bắt đầu</button>
-<p><small>Trò chơi có AI hỗ trợ viết mã</small></p>
-<p><small><a href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+</div>
+<footer>Trò chơi có AI hỗ trợ viết mã</footer>
 <script>
 const $ = id => document.getElementById(id);
 const BUI = '<svg viewBox="0 0 64 64"><g fill="#8d8578" stroke="#4d473e" stroke-width="2"><circle cx="22" cy="36" r="15"/><circle cx="42" cy="38" r="14"/><circle cx="32" cy="24" r="14"/></g></svg>';
@@ -48,8 +65,8 @@ let diem = 0, het = 0, chay = false, sinh = null, dem = null;
 function batDau() {
   document.querySelectorAll(".ban").forEach(b => b.remove());
   diem = 0; chay = true; het = Date.now() + 30000;
-  $("diem").textContent = 0; $("gio").textContent = 30; $("tin").textContent = "";
-  $("toi").style.opacity = 0.65; $("nut").style.visibility = "hidden";
+  $("diem").textContent = 0; $("gio").textContent = 30; $("man").style.display = "none";
+  $("toi").style.opacity = 0.65;
   clearInterval(sinh); clearInterval(dem);
   sinh = setInterval(themBan, 550); themBan();
   dem = setInterval(() => {
@@ -75,10 +92,13 @@ function themBan() {
 function ketThuc() {
   chay = false; clearInterval(sinh); clearInterval(dem);
   document.querySelectorAll(".ban").forEach(b => b.remove());
-  $("tin").textContent = "Bạn dọn được " + diem + " vết bẩn. " + (diem >= 30 ? "Nhà sáng bóng, sẵn sàng đón Tết!" : "Thử lại để nhà sạch hơn nhé!");
-  $("nut").textContent = "Chơi lại"; $("nut").style.visibility = "visible";
+  $("tieude").textContent = "Bạn dọn được " + diem + " vết bẩn!";
+  $("noidung").textContent = (diem >= 30 ? "Nhà sáng bóng, sẵn sàng đón Tết!" : "Thử lại để nhà sạch hơn nhé!");
+  $("nut").textContent = "Chơi lại"; $("man").style.display = "flex";
 }
 $("nut").onclick = batDau;
+// Phóng to hoặc thu nhỏ cả trang cho vừa màn hình
+(onresize = () => { document.documentElement.style.zoom = Math.min(innerWidth / 1020, innerHeight / 640); })();
 </script>
 </body>
 </html>
