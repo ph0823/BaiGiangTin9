@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Hứng lì xì</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center}
+h1{margin:12px 0 6px;font-size:32px}
+#bang{font-size:22px;margin-bottom:8px}
+#bang span{margin:0 18px}
+#khung{position:relative;width:808px;height:468px;margin:auto}
+canvas{background:#b8221f;border:4px solid #f4c430;box-sizing:border-box}
+#man{position:absolute;inset:4px;background:#5c0b0bee;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:21px;line-height:1.6}
+#man h2{margin:0 0 8px;font-size:30px;color:#ffd84d}
+button{margin-top:16px;padding:12px 32px;font-size:22px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Hứng lì xì</h1>
+<div id="bang"><span>Điểm: <b id="diem">0</b></span><span>Thời gian: <b id="gio">30</b></span><span>Mạng: <b id="mang">3</b></span></div>
+<div id="khung">
+<canvas id="c" width="800" height="460"></canvas>
+<div id="man">
+<h2 id="tieude">Luật chơi</h2>
+<div id="noidung">Chơi trong 30 giây, có 3 mạng.<br>Lì xì đỏ: +10 điểm. Hoa mai vàng: +5 điểm.<br>Xương rồng xanh: mất 1 mạng.<br>Di chuyển giỏ bằng phím mũi tên trái, phải.</div>
+<button id="nut">Bắt đầu</button>
+</div>
+</div>
+<p>Trò chơi có AI hỗ trợ viết mã</p>
+<p><small><a style="color:#ffd84d" href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const THOI_GIAN = 30, RONG = 800, CAO = 460, GIO_RONG = 110;
+const $ = id => document.getElementById(id), ve = $("c").getContext("2d");
+let diem = 0, mang = 3, conLai = THOI_GIAN, gioX = 345, vat = [], phim = {}, chay = false, truoc = 0, choRoi = 0;
+
+onkeydown = e => { if (e.key.startsWith("Arrow")) { phim[e.key] = true; e.preventDefault(); } };
+onkeyup = e => { phim[e.key] = false; };
+onblur = () => { phim = {}; };
+$("nut").onclick = batDau;
+
+function batDau() {
+  diem = 0;
+  mang = 3; conLai = THOI_GIAN; gioX = 345; vat = []; choRoi = 0;
+  $("man").style.display = "none";
+  chay = true; truoc = performance.now();
+  requestAnimationFrame(vong);
+}
+
+function ketThuc() {
+  chay = false;
+  $("tieude").textContent = "Bạn được " + diem + " điểm!";
+  $("noidung").textContent = "Chúc bạn năm mới an khang, học hành tiến bộ!";
+  $("nut").textContent = "Chơi lại";
+  $("man").style.display = "flex";
+}
+
+function capNhat(dt) {
+  conLai -= dt;
+  if (phim.ArrowLeft) gioX -= 480 * dt;
+  if (phim.ArrowRight) gioX += 480 * dt;
+  gioX = Math.max(0, Math.min(RONG - GIO_RONG, gioX));
+  choRoi -= dt;
+  if (choRoi <= 0) {
+    const r = Math.random();
+    vat.push({ x: 30 + Math.random() * (RONG - 60), y: -25, v: 170 + Math.random() * 110,
+               loai: r < 0.4 ? "lixi" : r < 0.7 ? "mai" : "xuongrong" });
+    choRoi = 0.55;
+  }
+  vat = vat.filter(v => {
+    v.y += v.v * dt;
+    if (v.y > 385 && v.y < 430 && v.x > gioX - 12 && v.x < gioX + GIO_RONG + 12) {
+      if (v.loai === "lixi") diem += 10;
+      else if (v.loai === "mai") diem += 5;
+      else mang--;
+      return false;
+    }
+    return v.y < CAO + 30;
+  });
+}
+
+function tron(x, y, r, mau) { ve.fillStyle = mau; ve.beginPath(); ve.arc(x, y, r, 0, 7); ve.fill(); }
+function hop(x, y, w, h, mau) { ve.fillStyle = mau; ve.fillRect(x, y, w, h); }
+
+function veHinh() {
+  ve.clearRect(0, 0, RONG, CAO);
+  for (const v of vat) {
+    if (v.loai === "lixi") {
+      hop(v.x - 17, v.y - 24, 34, 48, "#ffd84d"); hop(v.x - 14, v.y - 21, 28, 42, "#e0100f"); tron(v.x, v.y, 8, "#ffd84d");
+    } else if (v.loai === "mai") {
+      for (let i = 0; i < 5; i++) tron(v.x + 12 * Math.sin(i * 1.257), v.y - 12 * Math.cos(i * 1.257), 9, "#ffe23d");
+      tron(v.x, v.y, 6, "#d9730d");
+    } else {
+      hop(v.x - 8, v.y - 24, 16, 48, "#2fae4e"); hop(v.x - 22, v.y - 10, 44, 9, "#2fae4e");
+      hop(v.x - 22, v.y - 20, 8, 14, "#2fae4e"); hop(v.x + 14, v.y - 20, 8, 14, "#2fae4e");
+    }
+  }
+  hop(gioX, 405, GIO_RONG, 40, "#c98a3b"); hop(gioX - 5, 398, GIO_RONG + 10, 12, "#f0b95c");
+  $("diem").textContent = diem; $("mang").textContent = mang;
+  $("gio").textContent = Math.max(0, Math.ceil(conLai));
+}
+
+function vong(t) {
+  if (!chay) return;
+  const dt = Math.min(0.05, Math.max(0, (t - truoc) / 1000)); truoc = t;
+  capNhat(dt); veHinh();
+  if (conLai <= 0 || mang <= 0) ketThuc(); else requestAnimationFrame(vong);
+}
+veHinh();
+</script>
+</body>
+</html>

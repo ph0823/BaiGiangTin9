@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Lô tô ngày Tết</title>
+<style>
+body{margin:0;background:#8f1414;color:#fff3c9;font-family:Arial,sans-serif;text-align:center;font-size:18px}
+h1{margin:10px 0 4px;font-size:30px;color:#ffd84d}
+p{margin:6px 0}
+button{padding:10px 20px;margin:4px;font-size:18px;font-weight:bold;background:#f4c430;color:#5c0b0b;border:0;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.chon{outline:3px solid #fff}
+#kinh{background:#fff;color:#c01010;font-size:22px}
+#so{font-size:84px;font-weight:bold;line-height:1.1;color:#fff}
+#rao{min-height:50px;font-style:italic;line-height:1.4}
+#phieu{border-collapse:collapse;margin:8px auto;background:#fffaf0;color:#5c0b0b}
+#phieu td{border:2px solid #c01010;width:62px;height:52px;font-size:25px;font-weight:bold;padding:0}
+#phieu td.trong{background:#f3c98b}
+#phieu td.co{cursor:pointer}
+#phieu td.dau{background:#c01010;color:#fff}
+#tin{min-height:26px;font-weight:bold;font-size:20px;color:#ffd84d}
+#dagoi{max-width:860px;margin:4px auto;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Lô tô ngày Tết</h1>
+<p>Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang thì bấm “Kinh!”.</p>
+<div>
+<button id="motminh">Máy gọi số</button><button id="calop">Cả lớp</button><button id="moi">Ván mới</button>
+</div>
+<div id="vunggoi">
+<div id="so">–</div>
+<div id="rao"></div>
+<button id="goi">Gọi số</button><button id="tudong">Tự gọi</button>
+</div>
+<table id="phieu"></table>
+<button id="kinh">Kinh!</button>
+<div id="tin"></div>
+<div id="dagoi"></div>
+<p><small>Chơi vui lấy lời chúc, không chơi ăn tiền. Trò chơi có AI hỗ trợ viết mã.</small></p>
+<p><small><a style="color:#ffd84d" href="AI9Game_TrangChu.html">Các trò chơi khác</a></small></p>
+<script>
+const CAU_RAO = [
+  "Mai vàng nở rộ trước sân,<br>Cờ ra con mấy xa gần lắng nghe:",
+  "Bánh chưng xanh mướt lá dong,<br>Con gì ra đó cả phòng cùng xem:",
+  "Tết về rộn rã tiếng cười,<br>Số này may mắn gọi mời bạn ơi:",
+  "Én về báo hiệu mùa xuân,<br>Nhìn lên màn chiếu xa gần dò mau:"
+];
+const $ = id => document.getElementById(id);
+let phieu = [], dau = new Set(), daGoi = [], luot = 0, caLop = false, xong = false, hen = null;
+
+function tron(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Phiếu 3 hàng x 9 cột, mỗi hàng 5 số; cột 1 là 1-9, cột 2 là 10-19, ..., cột 9 là 80-90
+function taoPhieu() {
+  let cho;
+  do {
+    cho = [0, 1, 2].map(() => tron([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 5));
+  } while (new Set(cho.flat()).size < 9);
+  const p = [0, 1, 2].map(() => Array(9).fill(0));
+  for (let c = 0; c < 9; c++) {
+    const dauCot = c === 0 ? 1 : c * 10, cuoiCot = c === 8 ? 90 : c * 10 + 9, day = [];
+    for (let n = dauCot; n <= cuoiCot; n++) day.push(n);
+    const hang = [0, 1, 2].filter(h => cho[h].includes(c));
+    const so = tron(day).slice(0, hang.length).sort((a, b) => a - b);
+    hang.forEach((h, i) => { p[h][c] = so[i]; });
+  }
+  return p;
+}
+
+function dungTuDong() { clearInterval(hen); hen = null; $("tudong").textContent = "Tự gọi"; }
+
+function vanMoi() {
+  dungTuDong();
+  phieu = taoPhieu(); dau = new Set(); daGoi = []; xong = false;
+  luot = 0;
+  $("so").textContent = "–"; $("rao").innerHTML = "";
+  $("tin").textContent = caLop ? "Lắng nghe người gọi số và dò phiếu nhé!" : "Bấm “Gọi số” để bắt đầu.";
+  ve();
+}
+
+function goiSo() {
+  if (xong) return;
+  const con = [];
+  for (let n = 1; n <= 90; n++) if (!daGoi.includes(n)) con.push(n);
+  if (!con.length) { dungTuDong(); return; }
+  const so = con[Math.floor(Math.random() * con.length)];
+  daGoi.push(so); luot++;
+  $("so").textContent = so;
+  $("rao").innerHTML = CAU_RAO[Math.floor(Math.random() * CAU_RAO.length)];
+  $("tin").textContent = "";
+  ve();
+}
+
+function danhDau(so) {
+  if (xong) return;
+  if (!caLop && !daGoi.includes(so)) { $("tin").textContent = "Số " + so + " chưa được gọi."; return; }
+  if (dau.has(so)) dau.delete(so); else dau.add(so);
+  $("tin").textContent = "";
+  ve();
+}
+
+function hoKinh() {
+  if (xong) return;
+  const hang = phieu.map(h => h.filter(n => n)).find(h => h.filter(n => dau.has(n)).length >= 5);
+  if (!hang) { $("tin").textContent = "Chưa đủ 5 số trên một hàng. Dò lại nhé!"; return; }
+  xong = true; dungTuDong();
+  $("tin").textContent = caLop
+    ? "KINH! Mời cả lớp kiểm tra hàng: " + hang.join(" – ")
+    : "KINH sau " + luot + " lượt gọi! Chúc bạn năm mới an khang, vạn sự như ý!";
+  ve();
+}
+
+function ve() {
+  const bang = $("phieu"); bang.innerHTML = "";
+  for (const h of phieu) {
+    const tr = bang.insertRow();
+    for (const n of h) {
+      const o = tr.insertCell();
+      if (!n) { o.className = "trong"; continue; }
+      o.textContent = n; o.className = dau.has(n) ? "co dau" : "co";
+      o.onclick = () => danhDau(n);
+    }
+  }
+  $("vunggoi").style.display = caLop ? "none" : "";
+  $("goi").disabled = $("tudong").disabled = $("kinh").disabled = xong;
+  $("motminh").className = caLop ? "" : "chon"; $("calop").className = caLop ? "chon" : "";
+  $("dagoi").textContent = caLop ? "" : "Đã gọi " + luot + " lượt: " + daGoi.join(", ");
+}
+
+$("motminh").onclick = () => { caLop = false; vanMoi(); };
+$("calop").onclick = () => { caLop = true; vanMoi(); };
+$("moi").onclick = vanMoi;
+$("goi").onclick = goiSo;
+$("kinh").onclick = hoKinh;
+$("tudong").onclick = () => {
+  if (hen) { dungTuDong(); return; }
+  $("tudong").textContent = "Tạm dừng"; goiSo(); hen = setInterval(goiSo, 4000);
+};
+vanMoi();
+</script>
+</body>
+</html>
