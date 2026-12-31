@@ -68,6 +68,13 @@ dialog::backdrop{background:#31101977}
 #viewer{max-height:calc(100vh - 36px);overflow:auto}
 @media(max-width:900px){#viewer{max-height:none}}
 @media(max-width:500px){#entry .pair{grid-template-columns:1fr}}
+#ticket{padding:16px;background:#fff4d8;border:1px solid #e5c27e;border-radius:14px;margin-top:14px}
+#access,#pin{font:bold 24px monospace;letter-spacing:.14em;text-transform:uppercase;min-width:0}
+#access{flex:1;width:100%;margin:0}
+#pin{display:block;font-size:clamp(23px,4vw,32px);color:var(--red);margin:8px 0;user-select:all}
+#lookup .row{margin:7px 0}
+#lookup{margin-top:18px}
+@media(max-width:430px){#access{flex-basis:100%}}
 </style>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
@@ -92,7 +99,7 @@ dialog::backdrop{background:#31101977}
 <circle cx="39" cy="-6" r="10" fill="#36aa87"/><circle cx="61" cy="-24" r="10" fill="#fd644e"/></g>
 <use href="#mai" x="313" y="152"/><use href="#mai" transform="translate(112 67) scale(.65)"/><use href="#mai" transform="translate(365 125) scale(.45)"/>
 </svg></div>
-<nav><button id="submitTab" class="active">Nộp sản phẩm</button><button id="resultTab">Kết quả của em</button></nav>
+<nav><button id="submitTab" class="active">Nộp sản phẩm</button><button id="resultTab">Bài của em</button></nav>
 <div id="msg" role="status"></div>
 <div class="grid">
 <div>
@@ -108,11 +115,22 @@ dialog::backdrop{background:#31101977}
 <label>Tên trò chơi<input id="title" maxlength="75" required placeholder="Tự điền khi chọn tệp, em có thể sửa"></label>
 <p class="sub" id="rename"></p>
 <button class="primary" id="send">Nộp bài</button>
-<p class="sub">Dùng hồ sơ trình duyệt riêng và mở lại hồ sơ này để xem điểm.</p>
+<p class="sub">Sau khi nộp, hãy lưu mã 8 ký tự để mở bài và xem điểm ở nhà.</p>
 <details><summary>Nộp khi mất mạng</summary><p class="sub">Tải tệp JSON và chuyển cho thầy cô qua USB.</p><button type="button" id="backup">Tải gói bài</button></details>
 </form>
-<section id="results" class="card" hidden><div class="bar"><h2>Kết quả của em</h2><button id="refresh">Làm mới</button></div>
-<p class="sub">Dùng lại trình duyệt và hồ sơ đã nộp bài. Xóa dữ liệu trang web sẽ làm mất quyền tra cứu trên máy này.</p>
+<section id="results" class="card" hidden><div class="bar"><h2>Bài của em</h2><button id="refresh">Làm mới</button></div>
+<form id="lookup" autocomplete="off">
+<label for="access">Mã nhận bài trên thiết bị khác</label>
+<div class="row"><input id="access" placeholder="8 ký tự" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required><button class="primary">Mở bài</button></div>
+<small>Nhập 8 chữ và số, không phân biệt chữ hoa hay thường.</small>
+</form>
+<div id="ticket" hidden>
+<strong>Mã nhận bài của em</strong><output id="pin"></output>
+<div class="row"><button id="copyCode">Sao chép mã</button><button id="saveCode">Tải thẻ nhận bài</button></div>
+<p class="sub">Lưu mã trước khi đóng thẻ trình duyệt. Ai có mã cũng có thể mở trò chơi và xem điểm của em.</p>
+</div>
+<p id="codeInfo" role="status" class="sub"></p>
+<div class="row"><button hidden id="issue">Tạo mã nhận bài</button><button hidden id="closeBook">Đóng bài</button></div>
 <div id="receipt"></div><hr>
 <label>Mở phiếu kết quả do giáo viên gửi<input id="readReview" type="file" accept=".json"></label>
 <div id="offlineResult"></div></section>
@@ -315,6 +333,121 @@ async function studentSession(create){
  if(!student.auth.currentUser&&create)await timed(student.auth.signInAnonymously());
  return student.auth.currentUser?.uid;
 }
+// One Firebase identity per submission. Never put the code in the database or URL.
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let visitor=null,opening=null,ownerCode='',ticketUID='';
+function randomCode(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n&31]).join('');
+}
+async function credentials(code){
+ const enc=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('ai9-game-receipt-v1'),iterations:600000,hash:'SHA-256'},key,256);
+ const hex=Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+ return {email:'game-'+hex.slice(0,32)+'@ai9.invalid',password:'Ag9!'+hex.slice(32)};
+}
+function hideTicket(){
+ $('ticket').hidden=$('issue').hidden=$('closeBook').hidden=true;
+ $('pin').textContent=$('codeInfo').textContent=$('access').value='';
+}
+function ticket(code){
+ $('ticket').hidden=false;$('pin').textContent=code;$('issue').hidden=true;
+ $('codeInfo').textContent='';
+}
+function rememberCode(uid,code){
+ ownerCode=code;ticketUID=uid;
+ try{sessionStorage.setItem(WID+'_ticket',JSON.stringify({uid,code}))}catch{}
+}
+function savedCode(uid){
+ if(ticketUID===uid)return ownerCode;
+ try{const v=JSON.parse(sessionStorage.getItem(WID+'_ticket'));if(v?.uid===uid)return v.code}catch{}
+ return '';
+}
+async function issueCode(){
+ const u=student.auth.currentUser;
+ if(!u||!u.isAnonymous||!opening||opening.ownerUid!==u.uid||visitor)return;
+ $('codeInfo').textContent='Đang tạo mã nhận bài…';
+ let code;
+ try{
+ for(let i=0;i<3;i++){
+ code=randomCode();
+ const {email,password}=await credentials(code);
+ try{
+ const authKey=firebase.auth.EmailAuthProvider.credential(email,password);
+ await timed(u.linkWithCredential(authKey));
+ rememberCode(u.uid,code);ticket(code);return;
+ }catch(e){
+ if(e.code==='auth/email-already-in-use'||e.code==='auth/credential-already-in-use')continue;
+ throw e;
+ }
+ }
+ fail('Hãy thử tạo mã lại.');
+ }catch(e){
+ $('issue').hidden=false;
+ $('codeInfo').textContent='Bài đã lưu. Chưa xác nhận được mã nhận bài. Hãy kiểm tra mạng và thử lại trên máy này. '+(e.code||'');
+ }
+}
+function ownerAccess(x){
+ opening=x;hideTicket();
+ if(!x)return;
+ const u=student.auth.currentUser;
+ $('closeBook').hidden=false;$('closeBook').textContent='Đăng xuất trên máy này';
+ const code=savedCode(u.uid);
+ if(code&&!u.isAnonymous)ticket(code);
+ else if(u.isAnonymous)$('issue').hidden=false;
+ else $('codeInfo').textContent='Đã cấp mã. Hãy dùng mã đã lưu để mở bài trên máy khác.';
+}
+$('issue').onclick=()=>job(issueCode);
+$('copyCode').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('pin').textContent);msg('Đã sao chép mã nhận bài.')}
+ catch{msg('Hãy chọn và sao chép 8 ký tự trong thẻ nhận bài.',true)}
+};
+$('saveCode').onclick=()=>{
+ const url=location.origin+location.pathname;
+ download('The-nhan-bai-AI9.txt','HỘI CHỢ TRÒ CHƠI XUÂN\nMã nhận bài: '+$('pin').textContent+'\n'+url+'\nChọn Bài của em, nhập mã rồi bấm Mở bài. Hãy giữ kín mã này.','text/plain;charset=utf-8');
+};
+async function closeVisitor(){
+ if(visitor){const v=visitor;visitor=null;await v.auth.signOut()}
+}
+function clearBook(){
+ hideTicket();opening=null;$('receipt').replaceChildren();$('offlineResult').replaceChildren();view('','');
+}
+$('closeBook').onclick=()=>job(async()=>{
+ if(visitor){await closeVisitor();clearBook();msg('Đã đóng bài trên thiết bị này.');return}
+ if(!confirm('Hãy chắc chắn em đã lưu mã 8 ký tự. Sau khi đăng xuất, em cần mã này để mở lại bài.'))return;
+ await student.auth.signOut();
+ try{sessionStorage.removeItem(WID+'_ticket')}catch{}
+ ownerCode=ticketUID=draft='';clearBook();$('entry').reset();$('filename').textContent='Chọn hoặc kéo thả tệp HTML vào đây';
+ $('send').disabled=false;$('send').textContent='Nộp bài';rename();show('entry');msg('Đã đăng xuất.');
+});
+async function visitorBook(){
+ const uid=visitor.auth.currentUser.uid;
+ const x=await read(path(visitor,'results',uid));
+ if(!x?.submitted||x.ownerUid!==uid)fail('Không tìm thấy bài đã nộp cho mã này.');
+ $('closeBook').hidden=false;$('closeBook').textContent='Đóng bài';
+ receipt(x);const v=await read(path(visitor,'reviews',uid));receipt(x,v);
+ msg('Đã mở bài. Hãy đóng bài sau khi xem trên máy dùng chung.');
+}
+$('lookup').onsubmit=e=>{
+ e.preventDefault();
+ const code=$('access').value.toUpperCase().replace(/[\s-]/g,'');
+ if(code.length!==8||![...code].every(c=>alphabet.includes(c))){msg('Mã gồm 8 ký tự, không dùng I, O, 0 và 1.',true);return}
+ job(async()=>{
+ await closeVisitor();clearBook();msg('Đang xác thực mã nhận bài…');
+ const {email,password}=await credentials(code);
+ const ctx=await connect(WID+'_lookup');
+ await ctx.auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+ try{
+ await timed(ctx.auth.signInWithEmailAndPassword(email,password));
+ }catch(err){
+ if(err.code==='auth/too-many-requests')fail('Đã thử quá nhiều lần. Vui lòng đợi rồi thử lại.');
+ if(/^auth\/(invalid-credential|invalid-login-credentials|wrong-password|user-not-found|user-disabled)$/.test(err.code))fail('Mã không đúng hoặc không còn hiệu lực. Hãy kiểm tra lại.');
+ throw err;
+ }
+ visitor=ctx;
+ await visitorBook();
+ });
+};
 function path(ctx,kind,id=''){return ctx.db.ref(root+kind+(id?'/'+id:''))}
 async function read(ref){return (await timed(ref.once('value'))).val()}
 $('ok').onclick=()=>{
@@ -324,11 +457,11 @@ $('ok').onclick=()=>{
  const d=data(),uid=await studentSession(true),ref=path(student,'results',uid);
  const stamp=firebase.database.ServerValue.TIMESTAMP;
  const record={ownerUid:uid,className:d.cls,studentNo:d.stt,name:d.name,createdAt:stamp,updatedAt:stamp,submittedAt:stamp,revision:1,requestId:Date.now().toString(36)+'_'+Math.random().toString(36).slice(2),submitted:true,state:{data:d},meta:{worksheetId:WID,version:'3.0'},progress:5,score:0};
- if(await read(ref))fail('Trình duyệt này đã có bài. Hãy mở Kết quả của em để kiểm tra. Học sinh khác cần dùng hồ sơ trình duyệt riêng.');
+ if(await read(ref))fail('Trình duyệt này đã có bài. Hãy mở Bài của em để kiểm tra. Học sinh khác cần dùng hồ sơ trình duyệt riêng.');
  const tx=await timed(ref.transaction(old=>old?undefined:record,undefined,false));
- if(!tx.committed||tx.snapshot.val()?.requestId!==record.requestId)fail('Chưa xác nhận bài mới. Hãy kiểm tra Kết quả của em.');
- show('results');receipt(tx.snapshot.val());msg('Máy chủ đã xác nhận bài nộp của em.');
- window.scrollTo(0,0);
+ if(!tx.committed||tx.snapshot.val()?.requestId!==record.requestId)fail('Chưa xác nhận bài mới. Hãy kiểm tra Bài của em.');
+ show('results');ownerAccess(tx.snapshot.val());receipt(tx.snapshot.val());msg('Máy chủ đã xác nhận bài nộp của em.');
+ window.scrollTo(0,0);await issueCode();
  });
 };
 function displayReview(box,v){
@@ -360,28 +493,33 @@ function previousAnswers(box,d){
 }
 function receipt(x,v){
  const box=$('receipt');box.replaceChildren();
- if(!x){add(box,'p','Chưa tìm thấy bài đã nộp trên trình duyệt này.','notice warn');return}
+ if(!x){add(box,'p','Nếu đã nộp ở máy khác, em hãy nhập mã nhận bài ở trên.','notice warn');return}
  const d=x.state?.data;if(!check(d,true))fail('Không đọc được dữ liệu bài.');
- $('send').disabled=true;$('send').textContent='Đã nộp bài';
+ if(!visitor){$('send').disabled=true;$('send').textContent='Đã nộp bài'}
  add(box,'h3',label(d),'notice wrap');add(box,'p','Đã nộp lúc '+new Date(x.submittedAt).toLocaleString('vi-VN'));
  view(d.html,nameForFile(d));
  previousAnswers(box,d);
  if(v)displayReview(box,v);else add(box,'p','Đang chờ giáo viên đánh giá. Bấm Làm mới để cập nhật.');
 }
 function results(){
- show('results');$('receipt').replaceChildren();
+ show('results');clearBook();
  job(async()=>{
  msg('Đang kiểm tra bài nộp…');
+ if(visitor)return visitorBook();
  const uid=await studentSession(false),x=uid&&await read(path(student,'results',uid));
- if(x)receipt(x);
+ ownerAccess(x);if(x)receipt(x);
  const v=x&&await read(path(student,'reviews',uid));
  msg();receipt(x,v);
  });
 }
 $('resultTab').onclick=$('refresh').onclick=results;
-$('submitTab').onclick=()=>show('entry');
+function leaveBook(id){
+ if(visitor)closeVisitor().catch(()=>{});
+ clearBook();show(id);
+}
+$('submitTab').onclick=()=>leaveBook('entry');
 let rows=[];
-$('teacher').onclick=()=>show('panel');
+$('teacher').onclick=()=>leaveBook('panel');
 $('exit').onclick=()=>job(async()=>{
  if(teacher)await teacher.auth.signOut();
  teacher=selected=null;rows=[];$('teacherRows').replaceChildren();$('evidence').replaceChildren();
@@ -433,7 +571,7 @@ $('grading').onsubmit=e=>{
  const v={score:marks.reduce((a,b)=>a+b,0),level:'Rubric:'+marks.join(',')+(r.review?.level?.endsWith('|r1|')?'|r1|':'|r2|'),comment:$('comment').value.trim()};
  if(!r.uid){
  download(nameForFile(r.data)+'-ketqua.json',JSON.stringify({type:WID+'_review',label:label(r.data),review:v}));
- msg('Hãy gửi tệp kết quả cho học sinh để mở trong mục Kết quả của em.');return;
+ msg('Hãy gửi tệp kết quả cho học sinh để mở trong mục Bài của em.');return;
  }
  const user=teacher.auth.currentUser;
  await timed(path(teacher,'reviews',r.uid).set({...v,teacherUid:user.uid,teacherEmail:user.email,studentUid:r.uid,updatedAt:firebase.database.ServerValue.TIMESTAMP}));
