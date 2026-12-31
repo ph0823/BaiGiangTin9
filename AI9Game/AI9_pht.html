@@ -172,13 +172,48 @@ dialog::backdrop{background:#31101977}
  .playing .grid{scroll-margin:0}
  .playing #playerHint{display:none}
 }
-/* Give landscape games enough virtual height while keeping the aspect ratio. */
-.playing #stage{container-type:size}
-@container (max-height:450px) and (min-width:500px){
- #stage iframe{--scale:0.8;width:calc(100% / var(--scale));height:calc(100% / var(--scale));transform-origin:top left;transform:scale(var(--scale))}
+/* Short header and form, so that the form and the player fit one laptop screen. */
+@media(min-width:901px){
+ header{padding:8px 0}
+ header button{min-height:38px;padding:8px 14px}
+ .hero{padding:12px 28px;border-radius:18px}
+ .hero b{font-size:12px}
+ .hero h1{font-size:28px;margin:0;line-height:1.25}
+ .hero p{margin:2px 0 0;font-size:15px}
+ main{padding-top:1px}
+ nav{position:absolute;top:7px;left:50%;transform:translateX(-50%);margin:0;flex-wrap:nowrap;white-space:nowrap}
+ .hero{margin-bottom:12px}
+ nav button{min-height:40px;padding-block:8px}
+ #entry,#viewer{padding:16px 20px}
+ #entry .bar button{min-height:36px;padding:6px 12px}
+ #entry label{margin-top:8px}
+ #entry .fields.who{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,.8fr)}
+ #entry input,#entry select{padding-block:8px;height:40px}
+ #entry hr{margin:14px 0 12px}
+ #entry p{margin:5px 0}
+ #entry #code{min-height:112px;height:112px}
+ #entry #codeActions{margin-top:6px}
+ #entry #codeActions button{min-height:38px;padding:7px 14px}
+ #sources{margin:0;flex:0 1 270px}
+ #sources button{min-height:36px;padding:6px 4px}
+ #viewer{top:8px;max-height:calc(100vh - 16px)}
+ body:not(.playing) #stage{margin:12px 0;aspect-ratio:auto;height:clamp(220px,calc(100vh - 290px),400px)}
 }
-@container (max-height:380px) and (min-width:500px){#stage iframe{--scale:0.67}}
-@container (max-height:320px) and (min-width:500px){#stage iframe{--scale:0.56}}
+/* While a game runs the form folds into a narrow summary. */
+#formSummary{display:none}
+@media(min-width:901px){
+ .playing.entryMode #formSummary{display:block}
+ .playing.slim .grid{grid-template-columns:230px minmax(0,1fr)}
+ .playing.slim #entry>:not(#formSummary,.keep){display:none}
+ .playing.entryMode:not(.slim) #formInfo{display:none}
+ .playing.entryMode:not(.slim) #formSummary{margin-bottom:10px}
+ .playing.entryMode:not(.slim) #entry .fields.who{grid-template-columns:1fr 1fr}
+ .playing.entryMode:not(.slim) .fields.who label:first-child{grid-column:1/-1}
+}
+#formToggle{width:100%;min-height:38px;padding:7px}
+#formInfo p{overflow-wrap:anywhere}
+#formInfo .missing{color:var(--red);font-weight:bold}
+#stage iframe{transform-origin:top left}
 body.wide{overflow:hidden}
 body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;min-height:0;padding:4px;gap:4px;border:0;border-radius:0}
 .wide #viewer :is(#inspectTools,#viewMode,#sourceBtn,#returnForm,#download,#playerHint,#stop){display:none}
@@ -214,16 +249,17 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <div class="grid">
 <div>
 <form id="entry" class="card">
+<div id="formSummary"><div id="formInfo"><h2>Thông tin học sinh</h2></div><button type="button" id="formToggle" aria-controls="entry"></button></div>
 <div class="bar"><h2>Thông tin học sinh</h2><button type="button" id="eraseDraft">Xóa nháp</button></div>
 <p id="autosave" class="sub">Bản nháp được giữ khi tải lại thẻ này.</p>
-<label>Họ và tên<input id="fullname" maxlength="70" required placeholder="VD Nguyễn Minh Anh" autocomplete="off"></label>
-<div class="fields"><label>Lớp<select id="cls" required><option value="">Chọn lớp</option></select></label>
+<div class="fields who"><label>Họ và tên<input id="fullname" maxlength="70" required placeholder="VD Nguyễn Minh Anh" autocomplete="off"></label>
+<label>Lớp<select id="cls" required><option value="">Chọn lớp</option></select></label>
 <label>Số thứ tự<input id="stt" type="number" min="1" max="50" required placeholder="VD 3"></label></div>
-<hr><h2>Trò chơi HTML</h2>
+<hr><div class="bar"><h2>Trò chơi HTML</h2>
 <div id="sources" role="group" aria-label="Cách nhập trò chơi">
 <button type="button" id="pasteTab" aria-pressed="true" aria-controls="editor">Dán mã HTML</button>
 <button type="button" id="fileTab" aria-pressed="false" aria-controls="drop">Chọn tệp</button>
-</div>
+</div></div>
 <div id="editor">
 <label for="code" class="sub">Sao chép toàn bộ mã HTML từ AI rồi dán vào ô dưới đây.</label>
 <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" rows="6" placeholder="&lt;!DOCTYPE html&gt;&#10;&lt;html&gt;&#10;  ...&#10;&lt;/html&gt;" aria-describedby="codeState"></textarea>
@@ -232,10 +268,10 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <label class="drop" id="drop" hidden><input type="file" class="hiddenInput" id="file" accept=".html,.htm">
 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>
 <span id="filename">Chọn hoặc kéo thả tệp HTML vào đây</span><br><small>Một tệp .html hoặc .htm, tối đa 1 MB</small></label>
-<label>Tên trò chơi<select id="titlePick" required><option value="">Chọn tên trò chơi</option></select></label>
-<label id="titleBox" hidden>Tên trò chơi em tự đặt<input id="title" maxlength="75" placeholder="VD Món ngon ngày Tết"></label>
+<label class="keep">Tên trò chơi<select id="titlePick" required><option value="">Chọn tên trò chơi</option></select></label>
+<label id="titleBox" class="keep" hidden>Tên trò chơi em tự đặt<input id="title" maxlength="75" placeholder="VD Món ngon ngày Tết"></label>
 <p class="sub" id="rename"></p>
-<button class="primary" id="send">Nộp bài</button>
+<button class="primary keep" id="send">Nộp bài</button>
 <p class="sub">Sau khi nộp, hãy lưu mã 8 ký tự để mở bài và xem điểm ở nhà.</p>
 <details><summary>Nộp khi mất mạng</summary><p class="sub">Tải tệp JSON và chuyển cho thầy cô qua USB.</p><button type="button" id="backup">Tải gói bài</button></details>
 </form>
@@ -290,6 +326,7 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <button id="returnForm">Về phiếu</button>
 <button id="play" disabled>Chơi thử</button><button id="stop" disabled>Dừng</button>
 <button id="sourceBtn" hidden>Xem mã HTML</button><button id="download" disabled>Tải HTML</button>
+<button id="fit" hidden>Cỡ 100%</button>
 <button id="wide" aria-pressed="false" hidden>Mở rộng</button>
 <button id="expand" disabled>Toàn màn hình</button>
 </div>
@@ -441,13 +478,31 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!document.fullscreenElement&&document.body.classList.contains('wide'))setWide(false);
 });
 $('returnForm').onclick=()=>$(mode==='panel'?'grading':mode).scrollIntoView({block:'start'});
+// Fold or unfold the form beside a running game. The CSS applies this on wide screens only.
+function foldForm(on){
+ document.body.classList.toggle('slim',on);
+ $('formToggle').textContent=on?'Sửa phiếu':'Thu gọn phiếu';
+ $('formToggle').setAttribute('aria-expanded',String(!on));
+ if(!on)return;
+ const box=$('formInfo');box.replaceChildren(box.firstElementChild);
+ const line=(value,missing)=>add(box,'p',value||missing,value?'':'missing');
+ line($('fullname').value.trim(),'Chưa nhập họ tên');
+ line($('cls').value&&'Lớp '+$('cls').value,'Chưa chọn lớp');
+ line($('stt').value&&'Số thứ tự '+$('stt').value,'Chưa nhập số thứ tự');
+}
+$('formToggle').onclick=()=>{
+ const on=!document.body.classList.contains('slim');
+ foldForm(on);if(on)$('viewer').scrollIntoView({block:'start'});
+};
 function layoutPlayer(active){
  document.body.classList.toggle('playing',active);
+ document.body.classList.toggle('entryMode',mode==='entry');
+ foldForm(active&&mode==='entry');
  $('wide').hidden=!active;
  $('returnForm').textContent=mode==='panel'?'Chấm bài':mode==='entry'?'Về phiếu':'Về kết quả';
 }
 function clearFrame(){
- frame?.remove();frame=null;$('empty').hidden=false;
+ frame?.remove();frame=null;$('empty').hidden=false;$('fit').hidden=true;
  $('stop').disabled=$('expand').disabled=true;
 }
 function stopGame(){
@@ -461,6 +516,47 @@ function view(html,name){
  $('empty').querySelector('h3').textContent=html?'Sẵn sàng chơi thử':'Chưa có trò chơi';
  $('empty').querySelector('p').textContent=html?'Bấm Chơi thử để mở trò chơi.':'Dán mã hoặc chọn tệp HTML để chơi thử.';
 }
+// Fit the whole game inside the stage. The preview reports how much room its page needs;
+// a larger virtual screen is then scaled down until nothing is cut off.
+const minScale=.4;
+let fit={};
+function applyScale(s){
+ fit.scale=s;
+ const shown=fit.full?1:s,size=100/shown+'%';
+ Object.assign(frame.style,{width:size,height:size,transform:shown===1?'':'scale('+shown+')'});
+ $('fit').hidden=s===1;
+ $('fit').textContent=fit.full?'Vừa khung':'Cỡ 100%';
+}
+function startFit(){
+ fit={scale:1,steps:0,need:[0,0],full:false};applyScale(1);
+}
+function fitTo(w,h){
+ const stage=$('stage');
+ return Math.max(minScale,Math.min(1,stage.clientWidth/w,stage.clientHeight/h));
+}
+function measured(size){
+ if(!Array.isArray(size)||size.length!==4||!size.every(n=>Number.isFinite(n)&&n>0)||fit.full||fit.steps>7)return;
+ const [w,h,iw,ih]=size,stage=$('stage');
+ // Ignore a report sent before the last change of size.
+ if(Math.abs(iw*fit.scale-stage.clientWidth)>3||Math.abs(ih*fit.scale-stage.clientHeight)>3)return;
+ const over=Math.max(w-iw,h-ih);
+ if(over<=2){fit.last=null;return}
+ // A page such as 100vh plus a heading stays too tall at any size: keep the previous scale.
+ if(fit.last&&over>fit.last.over*.9){fit.steps=99;fit.need=fit.last.need;applyScale(fit.last.scale);return}
+ fit.last={over,scale:fit.scale,need:fit.need};fit.steps++;
+ const next=fitTo(w,h);
+ if(next>=fit.scale)return;
+ fit.need=[w,h];applyScale(next);
+}
+new ResizeObserver(()=>{
+ if(!frame)return;
+ fit.last=null;if(fit.steps<99)fit.steps=0;
+ applyScale(fit.need[0]?fitTo(...fit.need):1);
+}).observe($('stage'));
+$('fit').onclick=()=>{fit.full=!fit.full;applyScale(fit.scale)};
+window.addEventListener('message',event=>{
+ if(frame&&event.source===frame.contentWindow&&event.data?.type==='ai9:size')measured(event.data.size);
+});
 // Run only inside the opaque-origin preview. Each game gets fresh storage.
 function preparePreview(){
  window.addEventListener('keydown',event=>{
@@ -473,6 +569,34 @@ function preparePreview(){
   if(!canvas.hasAttribute('tabindex'))canvas.tabIndex=-1;
   canvas.focus({preventScroll:true});
  },true);
+ let started=false,timer;
+ function report(){
+  const root=document.documentElement,body=document.body;
+  if(!body)return;
+  const zoom=root.currentCSSZoom||Number(getComputedStyle(root).zoom)||1;
+  const hides=[root,body].some(el=>/hidden|clip/.test(getComputedStyle(el).overflowY));
+  let top=0,left=0,right=0,bottom=0;
+  for(const el of body.children){
+   const style=getComputedStyle(el),box=el.getBoundingClientRect();
+   if(!box.width||!box.height||/absolute|fixed/.test(style.position))continue;
+   top=Math.min(top,box.top+scrollY);left=Math.min(left,box.left+scrollX);
+   right=Math.max(right,box.right+scrollX);bottom=Math.max(bottom,box.bottom+scrollY);
+  }
+  // Once a game that hides its overflow is running, objects leaving the screen must not shrink it.
+  if(!hides||!started){
+   right=Math.max(right,root.scrollWidth*zoom,body.scrollWidth*zoom);
+   bottom=Math.max(bottom,root.scrollHeight*zoom,body.scrollHeight*zoom);
+  }
+  parent.postMessage({type:'ai9:size',size:[right-left,bottom-top,innerWidth,innerHeight]},'*');
+ }
+ const later=()=>{clearTimeout(timer);timer=setTimeout(report,80)};
+ window.addEventListener('resize',later);
+ window.addEventListener('load',()=>{
+  later();setTimeout(report,500);setTimeout(()=>{started=true},1500);
+  const watch=new ResizeObserver(later);
+  watch.observe(document.body);
+  for(const el of document.body.children)watch.observe(el);
+ });
  for(const name of ['localStorage','sessionStorage']){
   const values=new Map();
   const api={
@@ -504,7 +628,7 @@ function play(){
  frame=document.createElement('iframe');
  frame.title='Bản chơi thử';frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';
  frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">'+previewSetup+current;
- $('stage').append(frame);$('empty').hidden=true;
+ $('stage').append(frame);$('empty').hidden=true;startFit();
  $('stop').disabled=$('expand').disabled=false;$('play').textContent='Chạy lại';
 }
 $('play').onclick=preview;$('stop').onclick=()=>view(current,saveName);
@@ -579,6 +703,8 @@ function selectSource(paste){
 $('pasteTab').onclick=()=>{selectSource(true);saveStudent();$('code').focus()};
 $('fileTab').onclick=()=>{selectSource(false);saveStudent()};
 $('code').oninput=parseCode;
+// A complete pasted game opens at once, as a chosen file does.
+$('code').onpaste=()=>setTimeout(()=>{if(/<\/html>\s*$/i.test(draft)){saveStudent();preview()}});
 function preview(){
  play();
  if(frame&&!document.body.classList.contains('wide'))$('viewer').scrollIntoView({block:'start'});
@@ -613,12 +739,14 @@ function ready(){
  msg();
  for(const c of $('entry').querySelectorAll('[required]')){
  if(c.id==='titlePick'&&!draft){
+ foldForm(false);
  const target=pasting?$('code'):$('file');
  target.focus();target.scrollIntoView({block:'center'});
  msg(pasting?($('code').value.trim()?$('codeState').textContent:'Dán mã HTML trước khi nộp.'):'Chọn tệp trò chơi trước khi nộp.',true);return false;
  }
  if(c.value&&!c.value.trim())c.setCustomValidity('Hãy nhập nội dung.');
  if(!c.validity.valid){
+ foldForm(false);
  for(let parent=c.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
  c.scrollIntoView({block:'center'});c.reportValidity();return false;
  }
