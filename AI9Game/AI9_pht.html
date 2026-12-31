@@ -75,6 +75,13 @@ dialog::backdrop{background:#31101977}
 #lookup .row{margin:7px 0}
 #lookup{margin-top:18px}
 @media(max-width:430px){#access{flex-basis:100%}}
+#sources{display:flex;padding:4px;gap:4px;border-radius:14px;background:#f6ecdf;margin:14px 0}
+#sources button{flex:1;padding:9px 4px;border:0;background:transparent;color:var(--muted)}
+#sources [aria-pressed=true]{background:white;color:var(--red);box-shadow:0 1px 4px #5e321825}
+#code{font:14px/1.5 monospace;tab-size:2;min-height:140px;resize:vertical;background:#fffdf9}
+#codeState{flex:1;min-width:110px;overflow-wrap:anywhere}
+#codeState.bad{color:var(--red)}
+#codeActions{margin-top:10px}
 </style>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
@@ -86,7 +93,7 @@ dialog::backdrop{background:#31101977}
 <div class="hero">
 <b>TIN HỌC 9　 /　 TIẾT 3　 /　 CÁ NHÂN</b>
 <h1>Trò chơi Tết của em</h1>
-<p>Chọn tệp HTML em đã tạo với AI, chơi thử và nộp cho thầy cô.</p>
+<p>Dán mã từ AI hoặc chọn tệp HTML, chơi thử rồi nộp bài.</p>
 <svg viewBox="0 0 400 190" aria-hidden="true">
 <defs><g id="mai" fill="#ffcf45"><circle cy="-12" r="10"/><circle cx="12" cy="-3" r="10"/><circle cx="7" cy="11" r="10"/><circle cx="-7" cy="11" r="10"/><circle cx="-12" cy="-3" r="10"/><circle r="6" fill="#e96326"/></g>
 <g id="lamp"><path stroke="#ffd06a" stroke-width="3" d="M0 0V110"/><rect x="-11" y="24" width="22" height="64" fill="#ffcd54"/><ellipse cy="56" rx="28" ry="27" fill="#f95338" stroke="#ffd367" stroke-width="3"/><ellipse cy="56" rx="14" ry="27" fill="none" stroke="#ffc74a" stroke-width="2"/></g></defs>
@@ -108,11 +115,20 @@ dialog::backdrop{background:#31101977}
 <label>Họ và tên<input id="fullname" maxlength="70" required placeholder="VD Nguyễn Minh Anh" autocomplete="off"></label>
 <div class="fields"><label>Lớp<select id="cls" required><option value="">Chọn lớp</option></select></label>
 <label>Số thứ tự<input id="stt" type="number" min="1" max="50" required placeholder="VD 3"></label></div>
-<hr><h2>Tệp trò chơi HTML</h2>
-<label class="drop" id="drop"><input type="file" class="hiddenInput" id="file" accept=".html,.htm">
+<hr><h2>Trò chơi HTML</h2>
+<div id="sources" role="group" aria-label="Cách nhập trò chơi">
+<button type="button" id="pasteTab" aria-pressed="true" aria-controls="editor">Dán mã HTML</button>
+<button type="button" id="fileTab" aria-pressed="false" aria-controls="drop">Chọn tệp</button>
+</div>
+<div id="editor">
+<label for="code" class="sub">Sao chép toàn bộ mã HTML từ AI rồi dán vào ô dưới đây.</label>
+<textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" rows="6" placeholder="&lt;!DOCTYPE html&gt;&#10;&lt;html&gt;&#10;  ...&#10;&lt;/html&gt;" aria-describedby="codeState"></textarea>
+<div class="row" id="codeActions"><small id="codeState" role="status">Tối đa 1 MB</small><button type="button" id="testCode" disabled>Chơi thử mã</button></div>
+</div>
+<label class="drop" id="drop" hidden><input type="file" class="hiddenInput" id="file" accept=".html,.htm">
 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>
 <span id="filename">Chọn hoặc kéo thả tệp HTML vào đây</span><br><small>Một tệp .html hoặc .htm, tối đa 1 MB</small></label>
-<label>Tên trò chơi<input id="title" maxlength="75" required placeholder="Tự điền khi chọn tệp, em có thể sửa"></label>
+<label>Tên trò chơi<input id="title" maxlength="75" required placeholder="Tự điền từ trò chơi, em có thể sửa"></label>
 <p class="sub" id="rename"></p>
 <button class="primary" id="send">Nộp bài</button>
 <p class="sub">Sau khi nộp, hãy lưu mã 8 ký tự để mở bài và xem điểm ở nhà.</p>
@@ -153,7 +169,7 @@ dialog::backdrop{background:#31101977}
 <path d="M70 118V96"/><circle cx="70" cy="95" r="9" fill="#fc6145"/>
 <ellipse cx="165" cy="118" rx="9" ry="5" fill="#fb5039"/><ellipse cx="188" cy="118" rx="9" ry="5" fill="#55ad88"/></g>
 <path fill="#ffdf75" d="M108 39L143 60 108 81Z"/><path fill="#fff7cc" d="M80 38l3 9 9 3-9 3-3 9-3-9-9-3 9-3zm80 24 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
-<h3>Chưa có trò chơi</h3><p class="sub">Chọn tệp HTML để chơi thử tại đây.</p></div></div>
+<h3>Chưa có trò chơi</h3><p class="sub">Dán mã hoặc chọn tệp HTML để chơi thử.</p></div></div>
 <div class="row"><button id="play" disabled>Chạy lại</button><button id="stop" disabled>Dừng</button><button id="download" disabled>Tải HTML</button></div>
 <p class="sub">Bấm vào trò chơi để dùng bàn phím. Nên gộp mã, hình ảnh và âm thanh vào một tệp để chơi được khi không có mạng.</p>
 </aside></div>
@@ -239,7 +255,7 @@ function view(html,name){
  $('download').disabled=$('play').disabled=!html;
  $('play').textContent='Chơi thử';
  $('empty').querySelector('h3').textContent=html?'Sẵn sàng chơi thử':'Chưa có trò chơi';
- $('empty').querySelector('p').textContent=html?'Bấm Chơi thử để mở trò chơi.':'Chọn tệp HTML để chơi thử tại đây.';
+ $('empty').querySelector('p').textContent=html?'Bấm Chơi thử để mở trò chơi.':'Dán mã hoặc chọn tệp HTML để chơi thử.';
 }
 function play(){
  if(!current)return;
@@ -268,24 +284,68 @@ function rename(){
 $('rename').style.overflowWrap='anywhere';
 for(const id of ['cls','stt','title'])$(id).oninput=rename;
 function validHTML(s){return typeof s==='string'&&new Blob([s]).size<=1048576&&/<(?:html|body|div|canvas|script|main|section|button|svg|h1)\b/i.test(s)&&!s.includes('\0')}
-let suggestedTitle="";
-function choose(files){
- if(!files.length)return;
- job(async()=>{
- draft='';view('','');$('filename').textContent='Chọn tệp HTML';
- const f=files[0];
- if(files.length!==1||!(/\.html?$/i.test(f.name))||f.size>1048576)fail('Chọn đúng một tệp HTML tối đa 1 MB.');
- const html=await f.text();if(!validHTML(html))fail('Tệp trống hoặc không có nội dung HTML hợp lệ.');
- draft=html;$('filename').textContent=f.name+' · '+Math.ceil(f.size/1024)+' KB';
+let suggestedTitle='',fileHTML='',fileName='',pasting=true;
+function updateSource(html,fallback=''){
+ draft=html;
  const input=$('title');
  if(!input.value.trim()||input.value===suggestedTitle){
  const raw=html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1]||'';
  const text=document.createElement('textarea');text.innerHTML=raw;
- suggestedTitle=(text.value.trim()||f.name.replace(/\.html?$/i,'').replace(/[_-]+/g,' ')).replace(/\s+/g,' ').trim().slice(0,75);
+ suggestedTitle=(text.value.trim()||fallback).replace(/\s+/g,' ').trim().slice(0,75);
  input.value=suggestedTitle;input.setCustomValidity('');
  }
- rename();view(html,saveName);msg();play();
+ rename();view(html,saveName);msg();
+}
+function parseCode(){
+ const raw=$('code').value,state=$('codeState');
+ let html=raw,error='',extracted=false;
+ // Only unwrap a single fenced response. Do not merge separate code blocks.
+ const fence=/^[ \t]*(?:```|~~~)[ \t]*(?:html5?|htm)?[ \t]*$/gim;
+ if(!raw.trim())html='';
+ else if(raw.length>1100000)error='Mã quá dài. Giới hạn là 1 MB.';
+ else if(!/^\s*<(?:!doctype|html\b|!--)/i.test(raw)){
+ const marks=[...raw.matchAll(fence)];
+ if(marks.length){
+ if(marks.length===2&&marks[0][0].trim().slice(0,3)===marks[1][0].trim()){
+ html=raw.slice(marks[0].index+marks[0][0].length,marks[1].index).trim();
+ extracted=true;
+ }else error='Hãy dán một khối mã HTML đầy đủ, gồm cả CSS và JavaScript.';
+ }
+ }
+ const bytes=new Blob([html]).size;
+ if(!error&&bytes>1048576)error='Mã vượt quá 1 MB. Hãy giảm dung lượng trước khi nộp.';
+ if(!error&&raw.trim()&&(!html.trimStart().startsWith('<')||!validHTML(html)))error='Hãy dán mã HTML của trò chơi, bỏ phần lời giải thích.';
+ if(error)html='';
+ state.textContent=error||(html?(extracted?'Đã tách mã HTML · ':'')+Math.ceil(bytes/1024)+' KB':'Tối đa 1 MB');
+ state.classList.toggle('bad',!!error);
+ $('code').setAttribute('aria-invalid',String(!!error));
+ $('testCode').disabled=!html;
+ updateSource(html);
+}
+function selectSource(paste){
+ pasting=paste;$('editor').hidden=!paste;$('drop').hidden=paste;
+ $('pasteTab').setAttribute('aria-pressed',String(paste));
+ $('fileTab').setAttribute('aria-pressed',String(!paste));
+ if(paste)parseCode();
+ else updateSource(fileHTML,fileName.replace(/\.html?$/i,'').replace(/[_-]+/g,' '));
+}
+$('pasteTab').onclick=()=>{selectSource(true);$('code').focus()};
+$('fileTab').onclick=()=>selectSource(false);
+$('code').oninput=parseCode;
+function preview(){
+ play();
  if(matchMedia('(max-width:900px)').matches)$('viewer').scrollIntoView();
+}
+$('testCode').onclick=preview;
+function choose(files){
+ if(!files.length)return;
+ job(async()=>{
+ fileHTML=fileName='';selectSource(false);$('filename').textContent='Chọn tệp HTML';
+ const f=files[0];
+ if(files.length!==1||!(/\.html?$/i.test(f.name))||f.size>1048576)fail('Chọn đúng một tệp HTML tối đa 1 MB.');
+ const html=await f.text();if(!validHTML(html))fail('Tệp trống hoặc không có nội dung HTML hợp lệ.');
+ fileHTML=html;fileName=f.name;$('filename').textContent=f.name+' · '+Math.ceil(f.size/1024)+' KB';
+ selectSource(false);preview();
  });
 }
 $('file').onchange=e=>{choose(e.target.files);e.target.value=''};
@@ -305,7 +365,11 @@ function label(d){return d.cls+' · '+(d.stt?'STT '+d.stt+' · '+d.name:'Nhóm '
 function ready(){
  msg();
  for(const c of $('entry').querySelectorAll('[required]')){
- if(c.id==='title'&&!draft){$('drop').scrollIntoView({block:'center'});msg('Chọn tệp trò chơi trước khi nộp.',true);return false}
+ if(c.id==='title'&&!draft){
+ const target=pasting?$('code'):$('file');
+ target.focus();target.scrollIntoView({block:'center'});
+ msg(pasting?($('code').value.trim()?$('codeState').textContent:'Dán mã HTML trước khi nộp.'):'Chọn tệp trò chơi trước khi nộp.',true);return false;
+ }
  if(c.value&&!c.value.trim())c.setCustomValidity('Hãy nhập nội dung.');
  if(!c.validity.valid){
  for(let parent=c.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
@@ -319,7 +383,7 @@ function ready(){
 $('entry').noValidate=true;
 $('backup').onclick=()=>{if(ready()){download(saveName+'.json',JSON.stringify({type:WID,data:data()}));msg('Đã tạo gói bài. Hãy chuyển tệp JSON cho giáo viên để nộp ngoại tuyến.')}};
 $('entry').onsubmit=e=>{e.preventDefault();if(!ready())return;
- $('summary').textContent=label(data())+'\n'+nameForFile();$('confirm').showModal()};
+ $('summary').textContent=label(data())+'\n'+(pasting?'Mã đã dán':'Tệp đã chọn')+' · '+nameForFile();$('confirm').showModal()};
 $('cancel').onclick=()=>$('confirm').close();
 async function connect(role){
  if(!window.firebase||!firebase.database||!firebase.auth||!navigator.onLine)fail('Không tải được Firebase. Kiểm tra mạng hoặc dùng gói bài ngoại tuyến.');
@@ -417,7 +481,7 @@ $('closeBook').onclick=()=>job(async()=>{
  if(!confirm('Hãy chắc chắn em đã lưu mã 8 ký tự. Sau khi đăng xuất, em cần mã này để mở lại bài.'))return;
  await student.auth.signOut();
  try{sessionStorage.removeItem(WID+'_ticket')}catch{}
- ownerCode=ticketUID=draft='';clearBook();$('entry').reset();$('filename').textContent='Chọn hoặc kéo thả tệp HTML vào đây';
+ ownerCode=ticketUID=draft='';clearBook();$('entry').reset();fileHTML=fileName=suggestedTitle='';selectSource(true);$('filename').textContent='Chọn hoặc kéo thả tệp HTML vào đây';
  $('send').disabled=false;$('send').textContent='Nộp bài';rename();show('entry');msg('Đã đăng xuất.');
 });
 async function visitorBook(){
