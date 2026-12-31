@@ -213,7 +213,7 @@ dialog::backdrop{background:#31101977}
 <path fill="#ffdf75" d="M108 39L143 60 108 81Z"/><path fill="#fff7cc" d="M80 38l3 9 9 3-9 3-3 9-3-9-9-3 9-3zm80 24 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
 <h3>Chưa có trò chơi</h3><p class="sub">Dán mã hoặc chọn tệp HTML để chơi thử.</p></div></div>
 <div class="row"><button id="play" disabled>Chạy lại</button><button id="stop" disabled>Dừng</button><button id="download" disabled>Tải HTML</button></div>
-<p class="sub">Bấm vào trò chơi để dùng bàn phím. Nên gộp mã, hình ảnh và âm thanh vào một tệp để chơi được khi không có mạng.</p>
+<p class="sub">Bấm vào trò chơi để dùng bàn phím. Kỷ lục trong bản chơi thử chỉ lưu đến khi đóng hoặc chạy lại trò chơi.</p>
 </aside></div>
 <footer class="sub">Tin học 9 · Hội chợ trò chơi Xuân</footer></main>
 <dialog id="confirm"><h2>Xác nhận nộp bài</h2><p id="summary" class="wrap"></p><p>Bài đã nộp sẽ được khóa. Hãy kiểm tra họ tên, lớp và số thứ tự.</p><br><div class="row"><button id="cancel">Quay lại</button><button class="primary" id="ok">Xác nhận nộp</button></div></dialog>
@@ -299,11 +299,45 @@ function view(html,name){
  $('empty').querySelector('h3').textContent=html?'Sẵn sàng chơi thử':'Chưa có trò chơi';
  $('empty').querySelector('p').textContent=html?'Bấm Chơi thử để mở trò chơi.':'Dán mã hoặc chọn tệp HTML để chơi thử.';
 }
+// Run only inside the opaque-origin preview. Each game gets fresh storage.
+function preparePreview(){
+ // Some canvas games cancel pointerdown, suppressing normal keyboard focus.
+ window.addEventListener('pointerdown',event=>{
+  const canvas=event.target;
+  if(!(canvas instanceof HTMLCanvasElement))return;
+  if(!canvas.hasAttribute('tabindex'))canvas.tabIndex=-1;
+  canvas.focus({preventScroll:true});
+ },true);
+ for(const name of ['localStorage','sessionStorage']){
+  const values=new Map();
+  const api={
+   get length(){return values.size},
+   key(index){return Array.from(values.keys())[Number(index)]??null},
+   getItem(key){return values.get(String(key))??null},
+   setItem(key,value){values.set(String(key),String(value))},
+   removeItem(key){values.delete(String(key))},
+   clear(){values.clear()}
+  };
+  // Support both getItem("score") and storage.score.
+  const storage=new Proxy(api,{
+   get(target,key){return key in target?target[key]:values.get(key)},
+   set(target,key,value){target.setItem(key,value);return true},
+   deleteProperty(target,key){target.removeItem(key);return true},
+   has(target,key){return key in target||values.has(key)},
+   ownKeys(){return [...values.keys()]},
+   getOwnPropertyDescriptor(target,key){
+    if(values.has(key))return {value:values.get(key),writable:true,enumerable:true,configurable:true};
+   }
+  });
+  Object.defineProperty(window,name,{value:storage,configurable:true});
+ }
+}
+const previewSetup='<script>('+preparePreview.toString()+')();<\/script>';
 function play(){
  if(!current)return;
  stopGame();frame=document.createElement('iframe');
  frame.title='Bản chơi thử';frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';
- frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">'+current;
+ frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">'+previewSetup+current;
  $('stage').append(frame);$('empty').hidden=true;
  $('stop').disabled=$('expand').disabled=false;$('play').textContent='Chạy lại';
 }
