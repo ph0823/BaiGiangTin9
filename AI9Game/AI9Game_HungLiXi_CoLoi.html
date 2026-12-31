@@ -19,6 +19,15 @@ button:hover{background:#ffe59a}
 a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #tin{min-height:28px;margin:6px 0;font-weight:bold;font-size:20px;color:#ffd45c}
 footer{padding:8px 0;font-size:15px}
+.trai{display:flex;gap:8px}
+#nutluat{margin:0;padding:6px 12px;font:bold 18px/1.35 Arial,sans-serif;color:#fff1cc;background:none;border:2px solid #c98f1f}
+#nutluat:hover{background:#a01c1c}
+.luat{margin:0;padding-left:30px;text-align:left;font-size:20px;line-height:1.4}
+.luat li{margin-bottom:8px}
+dialog{width:780px;padding:22px 36px;border:4px solid #ffd45c;border-radius:16px;background:#fff8e6;color:#4a1510;text-align:center}
+dialog::backdrop{background:#3b0a0acc}
+dialog h2{margin-bottom:14px;color:#a01818}
+dialog form{margin-top:16px}
 #khung{position:relative;width:808px;height:468px;margin:8px auto 0;border:4px solid #ffd45c;border-radius:12px;overflow:hidden}
 canvas{display:block;background:#b8221f}
 #man{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:#5d0d0df2;font-size:21px;line-height:1.6}
@@ -27,6 +36,7 @@ canvas{display:block;background:#b8221f}
 </head>
 <body>
 <header>
+<div class="trai"><button id="nutluat">Luật chơi</button></div>
 <h1>Hứng lì xì</h1>
 <div class="so"><span>Điểm: <b id="diem">0</b></span><span>Thời gian: <b id="gio">20</b></span><span>Mạng: <b id="mang">3</b></span></div>
 </header>
@@ -34,10 +44,23 @@ canvas{display:block;background:#b8221f}
 <canvas id="c" width="800" height="460"></canvas>
 <div id="man">
 <h2 id="tieude">Luật chơi</h2>
-<div id="noidung">Chơi trong 30 giây, có 3 mạng.<br>Lì xì đỏ: +10 điểm. Hoa mai vàng: +5 điểm.<br>Xương rồng xanh: mất 1 mạng.<br>Di chuyển giỏ bằng phím mũi tên trái, phải.</div>
+<div id="noidung">
+<ol class="luat">
+<li>Chơi trong 30 giây, có 3 mạng.</li>
+<li>Di chuyển giỏ bằng phím mũi tên trái, phải.</li>
+<li>Hứng lì xì đỏ: +10 điểm. Hứng hoa mai vàng: +5 điểm.</li>
+<li>Chạm xương rồng xanh: mất 1 mạng.</li>
+<li>Hết giờ hoặc hết mạng thì dừng. Chơi lại thì điểm tính từ 0.</li>
+</ol>
+</div>
 <button id="nut">Bắt đầu</button>
 </div>
 </div>
+<dialog id="luat">
+<h2>Luật chơi</h2>
+<div id="chepluat"></div>
+<form method="dialog"><button>Đã hiểu</button></form>
+</dialog>
 <footer>Trò chơi có AI hỗ trợ viết mã</footer>
 <script>
 const THOI_GIAN = 20, RONG = 800, CAO = 460, GIO_RONG = 110;
@@ -117,10 +140,15 @@ function veHinh() {
 function vong(t) {
   if (!chay) return;
   const dt = Math.min(0.05, Math.max(0, (t - truoc) / 1000)); truoc = t;
-  capNhat(dt); veHinh();
+  if (!$("luat").open) capNhat(dt); // đang xem luật thì tạm dừng
+  veHinh();
   if (conLai <= 0 || mang <= 0) ketThuc(); else requestAnimationFrame(vong);
 }
 veHinh();
+// Bấm nút "Luật chơi" để xem lại luật bất cứ lúc nào
+$("nutluat").onclick = () => $("luat").showModal();
+$("luat").onclose = () => document.activeElement.blur();
+$("chepluat").innerHTML = $("noidung").innerHTML;
 // Phóng to hoặc thu nhỏ cả trang cho vừa màn hình
 (onresize = () => { document.documentElement.style.zoom = Math.min(innerWidth / 1020, innerHeight / 640); })();
 </script>

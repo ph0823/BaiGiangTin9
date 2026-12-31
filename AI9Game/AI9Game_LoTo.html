@@ -20,6 +20,15 @@ button:hover{background:#ffe59a}
 a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #tin{min-height:28px;margin:6px 0;font-weight:bold;font-size:20px;color:#ffd45c}
 footer{padding:8px 0;font-size:15px}
+.trai{display:flex;gap:8px}
+#nutluat{margin:0;padding:6px 12px;font:bold 18px/1.35 Arial,sans-serif;color:#fff1cc;background:none;border:2px solid #c98f1f}
+#nutluat:hover{background:#a01c1c}
+.luat{margin:0;padding-left:30px;text-align:left;font-size:20px;line-height:1.4}
+.luat li{margin-bottom:8px}
+dialog{width:780px;padding:22px 36px;border:4px solid #ffd45c;border-radius:16px;background:#fff8e6;color:#4a1510;text-align:center}
+dialog::backdrop{background:#3b0a0acc}
+dialog h2{margin-bottom:14px;color:#a01818}
+dialog form{margin-top:16px}
 button{margin:4px;padding:10px 20px}
 button:disabled{opacity:.45;cursor:default}
 #che{margin-bottom:10px}
@@ -42,7 +51,7 @@ button:disabled{opacity:.45;cursor:default}
 </head>
 <body>
 <header>
-<a href="AI9Game_TrangChu.html">‹ Các trò chơi khác</a>
+<div class="trai"><a href="AI9Game_TrangChu.html">‹ Trang chủ</a><button id="nutluat">Luật chơi</button></div>
 <h1>Lô tô ngày Tết</h1>
 </header>
 <p>Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang thì bấm “Kinh!”.</p>
@@ -62,6 +71,18 @@ button:disabled{opacity:.45;cursor:default}
 </div>
 </div>
 <div id="dagoi"></div>
+<dialog id="luat">
+<h2>Luật chơi</h2>
+<ol class="luat">
+<li>Phiếu có 3 hàng ngang, mỗi hàng 5 số. Các số từ 1 đến 90.</li>
+<li><b>Máy gọi số:</b> bấm “Gọi số”, hoặc “Tự gọi” để máy gọi 4 giây một số. Chỉ đánh dấu được số đã gọi.</li>
+<li><b>Cả lớp:</b> một bạn gọi số, mỗi máy dò một phiếu.</li>
+<li>Bấm vào số trên phiếu để đánh dấu, bấm lần nữa để bỏ.</li>
+<li>Đánh dấu đủ 5 số trên một hàng ngang thì bấm “Kinh!” để thắng. Ở chế độ Cả lớp, mọi người cùng kiểm tra lại hàng đó.</li>
+<li>Chơi vui lấy lời chúc, không chơi ăn tiền.</li>
+</ol>
+<form method="dialog"><button>Đã hiểu</button></form>
+</dialog>
 <footer>Chơi vui lấy lời chúc, không chơi ăn tiền. Trò chơi có AI hỗ trợ viết mã.</footer>
 <script>
 const CAU_RAO = [
@@ -107,7 +128,7 @@ function vanMoi() {
 }
 
 function goiSo() {
-  if (xong) return;
+  if (xong || $("luat").open) return;
   const con = [];
   for (let n = 1; n <= 90; n++) if (!daGoi.includes(n)) con.push(n);
   if (!con.length) { dungTuDong(); return; }
@@ -165,6 +186,10 @@ $("tudong").onclick = () => {
   $("tudong").textContent = "Tạm dừng"; goiSo(); hen = setInterval(goiSo, 4000);
 };
 vanMoi();
+// Bấm nút "Luật chơi" để xem lại luật bất cứ lúc nào
+$("nutluat").onclick = () => $("luat").showModal();
+$("luat").onclose = () => document.activeElement.blur();
+$("luat").showModal(); // mở trang là hiện luật
 // Phóng to hoặc thu nhỏ cả trang cho vừa màn hình
 (onresize = () => { document.documentElement.style.zoom = Math.min(innerWidth / 1020, innerHeight / 640); })();
 </script>

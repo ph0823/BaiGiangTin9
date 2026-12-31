@@ -20,6 +20,15 @@ button:hover{background:#ffe59a}
 a:focus-visible,button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #tin{min-height:28px;margin:6px 0;font-weight:bold;font-size:20px;color:#ffd45c}
 footer{padding:8px 0;font-size:15px}
+.trai{display:flex;gap:8px}
+#nutluat{margin:0;padding:6px 12px;font:bold 18px/1.35 Arial,sans-serif;color:#fff1cc;background:none;border:2px solid #c98f1f}
+#nutluat:hover{background:#a01c1c}
+.luat{margin:0;padding-left:30px;text-align:left;font-size:20px;line-height:1.4}
+.luat li{margin-bottom:8px}
+dialog{width:780px;padding:22px 36px;border:4px solid #ffd45c;border-radius:16px;background:#fff8e6;color:#4a1510;text-align:center}
+dialog::backdrop{background:#3b0a0acc}
+dialog h2{margin-bottom:14px;color:#a01818}
+dialog form{margin-top:16px}
 #ban{display:grid;grid-template-columns:130px repeat(5,122px) 130px;grid-template-rows:122px 122px;gap:4px;width:max-content;margin:8px auto;padding:4px;background:#7a3f14;border:4px solid #ffd45c;border-radius:130px;overflow:hidden}
 .o{background:#fff3d6;color:#4a1510;border-radius:0;font-size:22px;padding:4px}
 .o:hover{background:#fff3d6}
@@ -31,13 +40,11 @@ footer{padding:8px 0;font-size:15px}
 .o svg{display:block;margin:auto}
 #huong{min-height:50px}
 #huong button{margin:0 6px}
-details{width:800px;margin:12px auto 0;text-align:left}
-summary{width:max-content;margin:auto;cursor:pointer;font-weight:bold}
 </style>
 </head>
 <body>
 <header>
-<a href="AI9Game_TrangChu.html">‹ Các trò chơi khác</a>
+<div class="trai"><a href="AI9Game_TrangChu.html">‹ Trang chủ</a><button id="nutluat">Luật chơi</button></div>
 <h1>Ô ăn quan</h1>
 <div class="so"><span>Đỏ: <b id="d0">0</b></span><span>Xanh: <b id="d1">0</b></span></div>
 </header>
@@ -46,12 +53,18 @@ summary{width:max-content;margin:auto;cursor:pointer;font-weight:bold}
 <div id="ban"></div>
 <div id="huong"><button id="trai">◄ Rải sang trái</button><button id="phai">Rải sang phải ►</button></div>
 <button id="moi">Ván mới</button>
-<details><summary>Luật chơi trong bản này</summary>
-<p>1. Mỗi ô dân có 5 quân, mỗi quân 1 điểm. Mỗi ô quan có 1 quân lớn, giá trị 10 điểm.<br>
-2. Lấy hết quân ở một ô dân của mình, rải mỗi ô 1 quân theo hướng đã chọn. Rải xong, nếu ô kế tiếp là ô dân có quân thì bốc lên rải tiếp; nếu là ô quan có quân thì mất lượt.<br>
-3. Nếu ô kế tiếp trống và ô sau đó có quân thì ăn hết quân ở ô sau đó. Có thể ăn liên tiếp nếu tiếp theo lại là một ô trống rồi một ô có quân. Hai ô trống liền nhau thì dừng.<br>
-4. Đến lượt mà 5 ô của mình đều trống thì bỏ ra 5 điểm, đặt mỗi ô 1 quân (thiếu thì ghi điểm âm).<br>
-5. Khi cả hai ô quan đã hết quân, quân còn lại ở hàng của ai thuộc về người đó. Ai nhiều điểm hơn thì thắng.</p></details>
+<dialog id="luat">
+<h2>Luật chơi</h2>
+<ol class="luat">
+<li>Đỏ giữ 5 ô hàng dưới và đi trước, Xanh giữ 5 ô hàng trên. Mỗi ô dân có 5 quân, mỗi quân 1 điểm. Mỗi ô quan có 1 quân lớn, giá trị 10 điểm.</li>
+<li>Đến lượt, bấm một ô có quân của mình rồi chọn hướng. Quân được rải mỗi ô 1 quân.</li>
+<li>Rải xong mà ô kế tiếp là ô dân có quân thì bốc lên rải tiếp. Nếu là ô quan có quân thì hết lượt.</li>
+<li>Nếu ô kế tiếp trống và ô sau đó có quân thì ăn hết quân ở ô sau đó. Có thể ăn liên tiếp. Gặp hai ô trống liền nhau thì hết lượt.</li>
+<li>Đến lượt mà 5 ô của mình đều trống thì bỏ ra 5 điểm, đặt mỗi ô 1 quân. Điểm có thể âm.</li>
+<li>Khi cả hai ô quan đều hết quân thì dừng. Quân còn ở hàng của ai thuộc về người đó. Ai nhiều điểm hơn thì thắng.</li>
+</ol>
+<form method="dialog"><button>Đã hiểu</button></form>
+</dialog>
 <footer>Trò chơi có AI hỗ trợ viết mã</footer>
 <script>
 const $ = id => document.getElementById(id);
@@ -129,6 +142,10 @@ $("phai").onclick = () => rai(chon, luot === 0 ? 1 : -1);
 $("trai").onclick = () => rai(chon, luot === 0 ? -1 : 1);
 $("moi").onclick = vanMoi;
 vanMoi();
+// Bấm nút "Luật chơi" để xem lại luật bất cứ lúc nào
+$("nutluat").onclick = () => $("luat").showModal();
+$("luat").onclose = () => document.activeElement.blur();
+$("luat").showModal(); // mở trang là hiện luật
 // Phóng to hoặc thu nhỏ cả trang cho vừa màn hình
 (onresize = () => { document.documentElement.style.zoom = Math.min(innerWidth / 1020, innerHeight / 640); })();
 </script>
