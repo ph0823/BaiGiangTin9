@@ -115,6 +115,75 @@ dialog::backdrop{background:#31101977}
 #classDialog .row{margin-top:20px;justify-content:flex-end}
 #editClass{margin-top:12px}
 .workActions{gap:8px}
+/* Keep the player and its controls inside the visible viewport. */
+.playerBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#viewer button{font-size:14px;padding:8px 11px;min-height:38px;border-radius:10px}
+#viewMode{margin-right:auto;font-size:19px}
+#viewer #play{background:var(--red);color:white;border-color:var(--red)}
+#viewer #play:hover{background:#951928}
+#playerHint{font-size:13px;margin:0;text-align:center}
+#detailNav{margin:0;gap:8px;flex-wrap:nowrap}
+#detailNav .row{gap:6px;flex-wrap:nowrap}
+#viewTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;margin:0}
+#returnForm{display:none}
+.grid>div{min-width:0}
+.playing main,.playing header{width:min(1800px,98%)}
+.playing .grid{scroll-margin-top:8px}
+.playing #viewer{
+ display:flex;flex-direction:column;gap:8px;top:8px;padding:12px;
+ height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:none;min-height:300px;
+ border-radius:16px;scroll-margin-top:8px
+}
+.playing #viewer>*{flex:none}
+.playing #viewer :is(#stage,#sourceText){flex:1 0 140px;aspect-ratio:auto;margin:0;min-height:0;resize:none}
+.playing #stage{border-radius:10px}
+.playing #stage:fullscreen{border-radius:0}
+@media(min-width:901px){
+ .playing .grid,.playing.inspecting .grid{grid-template-columns:clamp(340px,29vw,430px) minmax(0,1fr);gap:14px}
+ .playing .grid>div .card{padding:16px}
+ .playing #entry .bar button{padding:8px}
+ .playing #entry h2{font-size:18px}
+}
+@media(max-width:1100px){
+ .playing #viewMode{display:none}
+ .playing #expand{margin-left:auto}
+ #viewer button{padding:7px 9px;font-size:13px}
+}
+@media(max-width:900px){
+ .playing #viewer{padding:6px;gap:6px}
+ .playing #returnForm{display:inline-flex}
+ .playing #playerHint{display:none}
+ .playing .playerBar{justify-content:center}
+ .playing #expand{margin-left:0}
+ .playing #viewer button{min-height:40px}
+}
+@media(max-width:620px){
+ #detailNav{flex-wrap:wrap;gap:4px}
+ #viewTitle{order:-1;flex-basis:100%;font-size:14px}
+ .playerBar{gap:4px;justify-content:center}
+ .playing:not(.wide):not(.teacherMode) .playerBar{display:grid;grid-template-columns:repeat(3,1fr)}
+ .playing:not(.wide):not(.teacherMode) #viewer .playerBar button{padding:5px 2px}
+ .playing.teacherMode .playerBar button{flex:auto}
+ #viewMode{flex-basis:100%;text-align:center}
+ #viewer button{padding:7px;font-size:13px}
+}
+@media(max-height:500px){
+ .playing #viewer{padding:4px;gap:4px;height:100vh;height:100dvh;scroll-margin:0}
+ .playing .grid{scroll-margin:0}
+ .playing #playerHint{display:none}
+}
+/* Give landscape games enough virtual height while keeping the aspect ratio. */
+.playing #stage{container-type:size}
+@container (max-height:450px) and (min-width:500px){
+ #stage iframe{--scale:0.8;width:calc(100% / var(--scale));height:calc(100% / var(--scale));transform-origin:top left;transform:scale(var(--scale))}
+}
+@container (max-height:380px) and (min-width:500px){#stage iframe{--scale:0.67}}
+@container (max-height:320px) and (min-width:500px){#stage iframe{--scale:0.56}}
+body.wide{overflow:hidden}
+body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;min-height:0;padding:4px;gap:4px;border:0;border-radius:0}
+.wide #viewer :is(#inspectTools,#viewMode,#sourceBtn,#returnForm,#download,#playerHint,#stop){display:none}
+.wide .playerBar{justify-content:center}
+.wide #expand{margin:0}
 </style>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
@@ -206,15 +275,22 @@ dialog::backdrop{background:#31101977}
 <button id="reload">Cập nhật danh sách</button></div>
 <p id="countWork" role="status" class="sub"></p><div id="teacherRows"></div></div>
 <hr><label>Mở gói bài ngoại tuyến<input type="file" id="import" accept=".json"></label></div>
-<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><button type="button" id="editClass" hidden>Sửa lớp</button><div id="permissionBox" hidden><p class="sub" id="permissionInfo"></p><button type="button" id="unlock">Mở khóa nộp lại</button></div><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="markNotice" class="notice warn" role="status" hidden></div><div id="rubric"></div>
+<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><p id="submittedInfo" class="sub"></p><button type="button" id="editClass" hidden>Sửa lớp</button><div id="permissionBox" hidden><p class="sub" id="permissionInfo"></p><button type="button" id="unlock">Mở khóa nộp lại</button></div><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="markNotice" class="notice warn" role="status" hidden></div><div id="rubric"></div>
 <label>Nhận xét<textarea id="comment" maxlength="1000"></textarea></label><br><button id="publish" class="primary">Trả kết quả</button></form>
 </section>
 </div>
 <aside id="viewer" class="card">
 <div id="inspectTools" hidden>
-<div id="detailNav" class="bar"><button id="backList">← Danh sách</button><div class="row"><button id="prevWork">Bài trước</button><button id="nextWork">Bài sau</button></div></div>
-<h3 id="viewTitle" class="wrap"></h3><p id="submittedInfo" class="sub"></p></div>
-<div class="bar"><h2 id="viewMode">Chơi thử</h2><button id="sourceBtn" hidden>Xem mã HTML</button><button id="expand" disabled>Toàn màn hình</button></div>
+<div id="detailNav" class="bar"><button id="backList">← Danh sách</button><h3 id="viewTitle" class="wrap"></h3><div class="row"><button id="prevWork">Bài trước</button><button id="nextWork">Bài sau</button></div></div>
+</div>
+<div class="playerBar">
+<h2 id="viewMode">Chơi thử</h2>
+<button id="returnForm">Về phiếu</button>
+<button id="play" disabled>Chơi thử</button><button id="stop" disabled>Dừng</button>
+<button id="sourceBtn" hidden>Xem mã HTML</button><button id="download" disabled>Tải HTML</button>
+<button id="wide" aria-pressed="false" hidden>Mở rộng</button>
+<button id="expand" disabled>Toàn màn hình</button>
+</div>
 <textarea id="sourceText" hidden readonly spellcheck="false" aria-label="Mã HTML học sinh đã nộp"></textarea>
 <div id="stage"><div id="empty">
 <svg viewBox="0 0 240 150" aria-hidden="true">
@@ -226,8 +302,8 @@ dialog::backdrop{background:#31101977}
 <ellipse cx="165" cy="118" rx="9" ry="5" fill="#fb5039"/><ellipse cx="188" cy="118" rx="9" ry="5" fill="#55ad88"/></g>
 <path fill="#ffdf75" d="M108 39L143 60 108 81Z"/><path fill="#fff7cc" d="M80 38l3 9 9 3-9 3-3 9-3-9-9-3 9-3zm80 24 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>
 <h3>Chưa có trò chơi</h3><p class="sub">Dán mã hoặc chọn tệp HTML để chơi thử.</p></div></div>
-<div class="row"><button id="play" disabled>Chạy lại</button><button id="stop" disabled>Dừng</button><button id="download" disabled>Tải HTML</button></div>
-<p class="sub">Bấm vào trò chơi để dùng bàn phím. Kỷ lục trong bản chơi thử chỉ lưu đến khi đóng hoặc chạy lại trò chơi.</p>
+
+<p id="playerHint" class="sub">Bấm vào trò chơi để dùng bàn phím. Kỷ lục chỉ lưu đến khi đóng hoặc chạy lại.</p>
 </aside></div>
 <footer class="sub">Tin học 9 · Hội chợ trò chơi Xuân</footer></main>
 <dialog id="classDialog" aria-labelledby="classHeading">
@@ -312,9 +388,36 @@ function show(id){
  document.querySelector('nav').hidden=id==='panel';
  view(id==='entry'?draft:'',nameForFile());
 }
-function stopGame(){
+function setWide(on){
+ document.body.classList.toggle('wide',on);
+ $('wide').textContent=on?'Thu gọn':'Mở rộng';
+ $('wide').setAttribute('aria-pressed',String(on));
+ for(const el of document.querySelectorAll('header,main > :not(.grid),.grid > div,footer'))el.inert=on;
+ if(!on&&matchMedia('(max-width:900px)').matches)$('viewer').scrollIntoView({block:'start'});
+}
+$('wide').onclick=()=>{
+ setWide(!document.body.classList.contains('wide'));
+ frame?.focus({preventScroll:true});
+};
+window.addEventListener('message',event=>{
+ if(frame&&event.source===frame.contentWindow&&event.data==='ai9:exitWide'&&!document.fullscreenElement&&document.body.classList.contains('wide'))setWide(false);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!document.fullscreenElement&&document.body.classList.contains('wide'))setWide(false);
+});
+$('returnForm').onclick=()=>$(mode==='panel'?'grading':mode).scrollIntoView({block:'start'});
+function layoutPlayer(active){
+ document.body.classList.toggle('playing',active);
+ $('wide').hidden=!active;
+ $('returnForm').textContent=mode==='panel'?'Chấm bài':mode==='entry'?'Về phiếu':'Về kết quả';
+}
+function clearFrame(){
  frame?.remove();frame=null;$('empty').hidden=false;
  $('stop').disabled=$('expand').disabled=true;
+}
+function stopGame(){
+ if(document.body.classList.contains('wide'))setWide(false);
+ layoutPlayer(false);clearFrame();
 }
 function view(html,name){
  stopGame();current=html;saveName=name;
@@ -325,6 +428,9 @@ function view(html,name){
 }
 // Run only inside the opaque-origin preview. Each game gets fresh storage.
 function preparePreview(){
+ window.addEventListener('keydown',event=>{
+  if(event.key==='Escape')parent.postMessage('ai9:exitWide','*');
+ });
  // Some canvas games cancel pointerdown, suppressing normal keyboard focus.
  window.addEventListener('pointerdown',event=>{
   const canvas=event.target;
@@ -359,14 +465,15 @@ function preparePreview(){
 const previewSetup='<script>('+preparePreview.toString()+')();<\/script>';
 function play(){
  if(!current)return;
- stopGame();frame=document.createElement('iframe');
+ clearFrame();layoutPlayer(true);
+ frame=document.createElement('iframe');
  frame.title='Bản chơi thử';frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';
  frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">'+previewSetup+current;
  $('stage').append(frame);$('empty').hidden=true;
  $('stop').disabled=$('expand').disabled=false;$('play').textContent='Chạy lại';
 }
-$('play').onclick=play;$('stop').onclick=()=>view(current,saveName);
-$('expand').onclick=async()=>{try{await $('stage').requestFullscreen();frame.focus()}catch{msg('Trình duyệt chưa hỗ trợ toàn màn hình.',true)}};
+$('play').onclick=preview;$('stop').onclick=()=>view(current,saveName);
+$('expand').onclick=async()=>{try{await $('stage').requestFullscreen();frame.focus()}catch{if(frame)setWide(true)}};
 function download(name,data,type='application/json'){
  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -437,7 +544,7 @@ $('fileTab').onclick=()=>{selectSource(false);saveStudent()};
 $('code').oninput=parseCode;
 function preview(){
  play();
- if(matchMedia('(max-width:900px)').matches)$('viewer').scrollIntoView();
+ if(frame&&!document.body.classList.contains('wide'))$('viewer').scrollIntoView({block:'start'});
 }
 $('testCode').onclick=preview;
 function choose(files){
@@ -814,7 +921,8 @@ function sourceMode(on){
  $('viewMode').textContent=on?'Mã đã nộp':'Chơi thử';
  $('sourceBtn').textContent=on?'Xem trò chơi':'Xem mã HTML';
  $('play').hidden=$('stop').hidden=$('expand').hidden=on;
- if(on)stopGame();
+ $('playerHint').hidden=on;
+ if(on){stopGame();layoutPlayer(true)}
 }
 $('sourceBtn').onclick=()=>{
  const on=$('sourceText').hidden;
