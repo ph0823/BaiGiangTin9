@@ -92,6 +92,11 @@ let S=defaults(),frame,paused=false,compare=false,drag=null,play=null,hold=0,fla
 const palettes=[['#151743','#623aa1','#42348f','#272560','#84f6dc'],['#0795c3','#b0ebff','#3fbfce','#1475a4','#ffd16e'],['#492060','#f58c61','#ad4970','#632952','#ffcf8e'],['#154441','#79c679','#409461','#124638','#c9f485'],['#060e36','#395ed1','#4648a0','#151753','#daa1ef']];
 function machine(){return '<div class="screen">'+surface('game')+'<div class="caption"><span id="count"></span>'+btn('Nhảy ↑','leap()')+'</div></div>'}
 function surface(id){return '<canvas class="playcanvas" width="720" height="416" id="'+id+'" aria-label="Rô-bốt và vật phẩm trên sân chơi Trạm sao"></canvas>'}
+// Màu chỉ đổi khi thu được vật phẩm trên trang mở đầu.
+const introColors=[
+ ['#ffec7e','#ffb732'], ['#74efff','#249bff'], ['#ff99ce','#ff428d'],
+ ['#a4ff88','#38d572'], ['#e1bdff','#aa70ff'], ['#ffaf82','#ff6147']
+];
 function initPlay(){
  play={x:260,floor:0,vy:0,target:260,t:0,hit:false,result:'',time:0};
  paused=false;hold=0;drag=null
@@ -108,6 +113,7 @@ function step(dt){
  r.vy-=1800*dt;r.floor+=r.vy*dt;
  if(!r.hit&&Math.abs(r.x-r.target)<55&&r.floor>=85){
  r.hit=true;let old=g.score,d=g.unit*g.sign;g.score+=d;g.count++;
+ if(i===0)S.introColor=((S.introColor||0)+1)%introColors.length;
  r.result=old+(d>0?' + ':' − ')+g.unit+' = '+g.score+' điểm';
  trace();save()
  }
@@ -141,15 +147,16 @@ function paint(canvas,d,now){
  for(let y=-62;y<63;y+=4){let dx=Math.floor(Math.sqrt(4000-y*y)/4)*4;rect(562-dx,154+y,dx*2,4,y>0&&y%16===0?p[1]:'#ffcc8a')}
  for(let k=0;k<2;k++)for(let x=0;x<720;x+=8){let y=238+k*49+Math.sin(x/52+2*k)*32+Math.sin(x/23+1)*13;rect(x,y,8,350-y,p[2+k])}
  for(let x=0;x<720;x+=40){rect(x,335,40,90,'#151834');rect(x,334,40,9,p[4]);rect(x,344,39,10,p[2]);rect(x+(x%3)*9,365+(x%7)*5,10,6,p[3])}
- function star(x,y,u){['0001000','0011100','1111111','0111110','0111110','0100010'].forEach((r,b)=>r.split('').forEach((v,h)=>{if(+v)rect(x+h*u,y+b*u,u,u,b<3?'#ffec7e':'#ffb732')}))}
+ const tint=i===0?introColors[S.introColor||0]:null;
+ function star(x,y,u){['0001000','0011100','1111111','0111110','0111110','0100010'].forEach((r,b)=>r.split('').forEach((v,h)=>{if(+v)rect(x+h*u,y+b*u,u,u,tint?tint[b<3?0:1]:b<3?'#ffec7e':'#ffb732')}))}
  if(d.theme===1)for(let k=0;k<20;k++)rect((k*87+t*25)%720,282+(k*13)%45,39,4,'#a6ffff');
  if(d.theme===3)for(let x=20;x<760;x+=88){rect(x,245,10,88,'#563547');for(let k=1;k<10;k++)rect(x+5-k*5,152+k*13,10*k,14,'#257354')}
  if(d.theme===4){c.strokeStyle='#ffc1fc';c.lineWidth=6;c.beginPath();c.ellipse(562,154,101,18,-.4,0,7);c.stroke()}
  if(!r.hit||!r.floor){
  let x=r.target;
  if(!d.item)star(x-24,118,7);
- else if(d.item===1){c.fillStyle='#ffcf36';c.beginPath();c.arc(x,139,23,0,7);c.fill();label('1',x-9,149,30,'#88551e')}
- else{c.fillStyle='#5fffff';c.beginPath();c.moveTo(x,112);c.lineTo(x+25,137);c.lineTo(x,165);c.lineTo(x-25,137);c.fill()}
+ else if(d.item===1){c.fillStyle=tint?tint[0]:'#ffcf36';c.beginPath();c.arc(x,139,23,0,7);c.fill();label('1',x-9,149,30,tint?'#272044':'#88551e')}
+ else{c.fillStyle=tint?tint[0]:'#5fffff';c.beginPath();c.moveTo(x,112);c.lineTo(x+25,137);c.lineTo(x,165);c.lineTo(x-25,137);c.fill()}
  }else label((S.game.sign>0?'+':'−')+S.game.unit,r.x-26,100,32,'#ffe26a');
  let bot=['00001100000','00001000000','01111111110','11111111111','11222222211','11223223211','11222222211','01111111110','00111111000','10114411010','10111111010','00110011000','01110011100'];
  if(d.shape)bot.splice(0,4,'01000000010','01100000110','01111111110','01111111110');
