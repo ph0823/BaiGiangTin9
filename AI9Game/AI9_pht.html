@@ -214,6 +214,27 @@ dialog::backdrop{background:#31101977}
 #formInfo p{overflow-wrap:anywhere}
 #formInfo .missing{color:var(--red);font-weight:bold}
 #stage iframe{transform-origin:top left}
+#quickBar{margin-bottom:6px}
+#quickBar p{margin:0;flex:1 1 260px}
+.flag{color:var(--red);font-weight:bold}
+.work .flag{font-size:13px}
+#machine{background:#fff4d8;border:1px solid #e5c27e;border-radius:12px;padding:9px 12px;margin:10px 0;font-size:14px}
+#machine p{margin:3px 0}
+#rubricHead{margin:10px 0 4px}
+#rubricHead button{min-height:34px;padding:5px 10px;font-size:14px}
+.mark{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-top:1px solid var(--line);border-left:3px solid transparent}
+.mark.current{border-left-color:var(--red);background:#fff8ec}
+.mark b,.mark small{display:block;line-height:1.3}
+.mark small{font-size:13px}
+.mark div+div{display:flex;gap:4px}
+.mark button{min-height:38px;width:38px;padding:0}
+.mark button[aria-pressed=true],#quickNotes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}
+#quickNotes{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+#quickNotes button{font:13px Arial;min-height:32px;padding:5px 9px;border-radius:16px}
+#saveRow{margin-top:10px;gap:8px;position:sticky;bottom:0;background:#fffefa;padding:8px 0;z-index:1}
+#publish{flex:1}
+#keyHelp{font-size:13px}
+.probe{position:fixed;left:0;top:0;width:1100px;height:620px;opacity:0;pointer-events:none;z-index:-1}
 body.wide{overflow:hidden}
 body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;min-height:0;padding:4px;gap:4px;border:0;border-radius:0}
 .wide #viewer :is(#inspectTools,#viewMode,#sourceBtn,#returnForm,#download,#playerHint,#stop){display:none}
@@ -309,12 +330,20 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <div id="list" hidden>
 <div id="filters"><label>Lớp<select id="filter"><option value="">Tất cả các lớp</option></select></label>
 <label id="searchBox">Tìm bài<input type="search" id="searchWork" placeholder="Họ tên, STT hoặc tên trò chơi"></label>
-<label>Trạng thái<select id="statusFilter"><option value="">Tất cả</option><option value="pending">Chưa chấm</option><option value="done">Đã chấm</option></select></label>
+<label>Trạng thái<select id="statusFilter"><option value="">Tất cả</option><option value="pending">Chưa chấm</option><option value="flag">Chưa chấm, cần xem kỹ</option><option value="clean">Chưa chấm, máy thấy ổn</option><option value="done">Đã chấm</option></select></label>
 <button id="reload">Cập nhật danh sách</button></div>
+<div id="quickBar" class="row"><button id="gradeNext" class="primary">Chấm bài tiếp theo</button><button id="scanAll">Kiểm tra tự động</button><p id="scanInfo" class="sub" role="status"></p></div>
 <div class="bar sub"><p id="countWork" role="status"></p><p id="syncInfo"></p></div><div id="teacherRows"></div></div>
 <hr><label>Mở gói bài ngoại tuyến<input type="file" id="import" accept=".json"></label></div>
-<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><p id="submittedInfo" class="sub"></p><button type="button" id="editClass" hidden>Sửa lớp</button><div id="permissionBox" hidden><p class="sub" id="permissionInfo"></p><button type="button" id="unlock">Mở khóa nộp lại</button></div><div id="evidence" class="wrap"></div><hr><h3>Đánh giá trò chơi</h3><p class="sub">Mỗi tiêu chí được 0, 1 hoặc 2 điểm tương ứng với Cần hỗ trợ thêm, Đáp ứng hoặc Đáp ứng tốt.</p><div id="markNotice" class="notice warn" role="status" hidden></div><div id="rubric"></div>
-<label>Nhận xét<textarea id="comment" maxlength="1000"></textarea></label><br><button id="publish" class="primary">Trả kết quả</button></form>
+<form class="card" id="grading" hidden><h2 id="submission" class="wrap"></h2><p id="submittedInfo" class="sub"></p><div id="machine" class="wrap" role="status"></div><div id="markNotice" class="notice warn" role="status" hidden></div>
+<div class="bar" id="rubricHead"><strong id="total" role="status"></strong><button type="button" id="allMax">Đặt tất cả 2 điểm</button></div>
+<div id="rubric"></div>
+<label>Nhận xét<textarea id="comment" maxlength="1000"></textarea></label>
+<div id="quickNotes" role="group" aria-label="Nhận xét nhanh"></div>
+<div class="row" id="saveRow"><button id="publish" class="primary">Trả kết quả</button><button id="publishStay">Lưu</button></div>
+<p class="sub" id="keyHelp">Phím 0, 1, 2 để chấm · ↑ ↓ đổi tiêu chí · ← → đổi bài · Ctrl + Enter để lưu và sang bài sau. Nếu vừa chơi thử, hãy bấm ra ngoài trò chơi trước.</p>
+<div id="evidence" class="wrap"></div><hr>
+<button type="button" id="editClass" hidden>Sửa lớp</button><div id="permissionBox" hidden><p class="sub" id="permissionInfo"></p><button type="button" id="unlock">Mở khóa nộp lại</button></div></form>
 </section>
 </div>
 <aside id="viewer" class="card">
@@ -420,13 +449,21 @@ function pickTitle(id){
  if(other)input.focus();
 }
 for(const id of ['title','newTitle'])$(id+'Pick').oninput=()=>pickTitle(id);
+// The hidden selects keep the marks; the buttons are the quick way to set them.
 function renderRubric(legacy){
- $('rubric').replaceChildren();
+ const box=$('rubric');box.replaceChildren();box.dataset.legacy=legacy?'1':'';
  (legacy?oldCriteria:criteria).forEach((title,i)=>{
- const s=add(add($('rubric'),'label',title),'select','');
- s.id='r'+i;s.required=true;s.add(new Option('Chọn mức đánh giá',''));
- for(let k=2;k>=0;k--)s.add(new Option(levels[k]+' – '+(legacy?oldHints:hints)[i][k],k));
-});
+ const row=add(box,'div','','mark'),text=add(row,'div',''),buttons=add(row,'div','');
+ add(text,'b',title);add(text,'small','');
+ const s=add(row,'select','');s.id='r'+i;s.hidden=true;s.add(new Option('',''));
+ buttons.setAttribute('role','group');buttons.setAttribute('aria-label',title);
+ for(let k=0;k<3;k++){
+ s.add(new Option(String(k),k));
+ const b=add(buttons,'button',String(k));b.type='button';b.dataset.mark=k;
+ b.title=levels[k]+' – '+(legacy?oldHints:hints)[i][k];b.setAttribute('aria-label',k+' điểm, '+b.title);
+ b.onclick=()=>{activeMark=i;setMark(i,String(k))};
+ }
+ });
 }
 $('entry').addEventListener('input',e=>e.target.setCustomValidity(''));
 function msg(s='',warn=false){
@@ -557,6 +594,7 @@ $('fit').onclick=()=>{fit.full=!fit.full;applyScale(fit.scale)};
 window.addEventListener('message',event=>{
  if(frame&&event.source===frame.contentWindow&&event.data?.type==='ai9:size')measured(event.data.size);
 });
+// Forms are allowed so that dialogs can close; the policy still blocks sending them anywhere.
 // Run only inside the opaque-origin preview. Each game gets fresh storage.
 function preparePreview(){
  window.addEventListener('keydown',event=>{
@@ -621,13 +659,14 @@ function preparePreview(){
   Object.defineProperty(window,name,{value:storage,configurable:true});
  }
 }
+const previewPolicy='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">';
 const previewSetup='<script>('+preparePreview.toString()+')();<\/script>';
 function play(){
  if(!current)return;
  clearFrame();layoutPlayer(true);
  frame=document.createElement('iframe');
- frame.title='Bản chơi thử';frame.setAttribute('sandbox','allow-scripts');frame.referrerPolicy='no-referrer';
- frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' blob:; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri \'none\'; form-action \'none\'">'+previewSetup+current;
+ frame.title='Bản chơi thử';frame.setAttribute('sandbox','allow-scripts allow-forms');frame.referrerPolicy='no-referrer';
+ frame.srcdoc=previewPolicy+previewSetup+current;
  $('stage').append(frame);$('empty').hidden=true;startFit();
  $('stop').disabled=$('expand').disabled=false;$('play').textContent='Chạy lại';
 }
@@ -1175,7 +1214,7 @@ $('exit').onclick=()=>job(async()=>{
  clearInterval(listTimer);listVersion++;$('syncInfo').textContent='';
  gradeDrafts.clear();closeWork();visibleRows=[];
  $('filter').value=$('statusFilter').value=$('searchWork').value=$('countWork').textContent='';
- teacher=selected=null;rows=[];$('teacherRows').replaceChildren();$('evidence').replaceChildren();
+ teacher=selected=null;rows=[];scanAll=false;scans.clear();running.clear();dropTab('scans');$('teacherRows').replaceChildren();$('evidence').replaceChildren();
  $('login').reset();$('grading').reset();$('grading').hidden=$('list').hidden=true;$('login').hidden=false;dropTab('teacher');show('entry');
 });
 $('login').onsubmit=e=>{
@@ -1306,6 +1345,7 @@ function renderRows(){
  const d=r.data;
  if($('filter').value&&d.cls!==$('filter').value)return false;
  if(status&&(r.unread||!!r.review!==(status==='done')))return false;
+ if(status==='flag'||status==='clean'){const scan=scans.get(scanKey(r));if(r.unlocked||!scan||!!scan.flags.length!==(status==='flag'))return false}
  return /^\d+$/.test(q)?Number(q)===(d.stt??d.team):folded(label(d)).includes(q);
  });
  $('countWork').textContent=visibleRows.length+' / '+rows.length+' bài'+' · '+visibleRows.filter(r=>r.review).length+' đã chấm';
@@ -1315,7 +1355,7 @@ function renderRows(){
  add(info,'strong',workName(r.data));add(info,'small',workTime(r));
  add(info,'small',versionLabel(r),r.revision>1?'marked':'sub');
  if(duplicates.has(studentKey(r)))add(info,'small','Trùng lớp và STT · Kiểm tra mã lần nộp','warn');
- add(row,'div',r.data.title);
+ const game=add(row,'div',r.data.title);r.scanBox=add(game,'div','');paintScan(r);
  const state=r.unlocked?'Đã mở khóa':r.revision>1&&!r.review&&!r.unread&&!gradeDrafts.has(r.uid)?'Đã nộp lại':gradeDrafts.has(r.uid)?'Chưa gửi':r.unread?'Chưa tải điểm':r.review?(Number.isFinite(r.review.score)?r.review.score+'/10':'Đã chấm'):'Chưa chấm';
  add(row,'div',state,r.review?'marked':'sub');
  const actions=add(row,'div','','row workActions');
@@ -1328,6 +1368,7 @@ function renderRows(){
  change.onclick=()=>editStudentClass(r);
  }
  });
+ scanProgress();
 }
 $('searchWork').oninput=$('filter').onchange=$('statusFilter').onchange=()=>{renderRows();savePanel()};
 $('reload').onclick=()=>job(loadRows);
@@ -1404,13 +1445,16 @@ function displayGrade(r,source){
  const a=r.review.level?.split('|')[0].replace('Rubric:','').split(',')||[];
  criteria.forEach((_,i)=>$('r'+i).value=a[i]??'');$('comment').value=r.review.comment||'';
  }
- $('publish').textContent=r.uid?'Lưu và trả kết quả':'Tải phiếu kết quả JSON';
+ $('publish').textContent=r.uid?'Lưu và sang bài sau':'Tải phiếu kết quả JSON';$('publishStay').hidden=!r.uid;$('keyHelp').hidden=!r.uid;
+ activeMark=0;autoComment='';
  const pending=r.uid?gradeDrafts.get(r.uid):r.edits;
  if(pending){pending.marks.forEach((mark,i)=>$('r'+i).value=mark);$('comment').value=pending.comment}
  $('markNotice').hidden=!r.unread;
  $('markNotice').textContent=r.unread?'Chưa đọc được điểm cũ của bài này. Có thể chấm nháp. Khi lưu, ứng dụng sẽ kiểm tra lại trước khi gửi.':'';
- if(source)sourceMode(true);else play();
- watchSubmission(r);savePanel();
+ showScan(r);paintRubric();
+ // Do not reopen a game that froze the page.
+ if(source||scans.get(scanKey(r))?.crash)sourceMode(true);else play();
+ watchSubmission(r);savePanel();pumpScans();
  document.querySelector('.grid').scrollIntoView({block:'start'});
 }
 let classRow=null;
@@ -1480,7 +1524,7 @@ function updatePermission(r){
  $('unlock').textContent=r.unlocked?'Khóa lại':'Mở khóa nộp lại';
  $('permissionInfo').textContent=r.unlocked?'Đang chờ bản sửa. Khi học sinh nộp lại, điểm cũ sẽ không áp dụng cho bản mới.':
  (r.revision>1?'Học sinh đã nộp lại. ':'')+'Cho phép thay bài một lần nếu trò chơi bị lỗi.';
- $('publish').disabled=!!r.unlocked;
+ $('publish').disabled=$('publishStay').disabled=!!r.unlocked;
  for(const el of $('grading').querySelectorAll('select,textarea'))el.disabled=!!r.unlocked;
 }
 async function verifyVersion(r){
@@ -1514,13 +1558,17 @@ $('unlock').onclick=()=>{
  if(!changed.committed)fail('Điểm đã thay đổi. Hãy cập nhật danh sách.');
  const mark=changed.snapshot.val();
  Object.assign(r,reviewState(mark,r.requestId));r.markStamp=mark?.updatedAt||null;
- updatePermission(r);
+ updatePermission(r);showScan(r);paintRubric();
  msg(r.unlocked?'Đã mở khóa. Học sinh vào Bài của em và bấm Làm mới để nộp lại.':'Đã khóa lại. Bài hiện tại được giữ nguyên.');
  });
 };
 $('grading').onsubmit=e=>{
- e.preventDefault();job(async()=>{
- const marks=criteria.map((_,i)=>Number($('r'+i).value)),r=selected;
+ e.preventDefault();
+ const goNext=e.submitter?.id!=='publishStay';
+ const empty=markValues().indexOf('');
+ if(empty>=0){activeMark=empty;paintRubric();msg('Hãy chấm đủ 5 tiêu chí trước khi lưu.',true);return}
+ job(async()=>{
+ const marks=markValues().map(Number),r=selected;
  const v={score:marks.reduce((a,b)=>a+b,0),level:'Rubric:'+marks.join(',')+(r.review?.level?.endsWith('|r1|')?'|r1|':'|r2|'),comment:$('comment').value.trim()};
  if(!r.uid){
  download(nameForFile(r.data)+'-ketqua.json',JSON.stringify({type:WID+'_review',label:label(r.data),review:v}));
@@ -1559,7 +1607,15 @@ $('grading').onsubmit=e=>{
  fail('Chưa xác nhận trả điểm. Bản nháp vẫn được giữ trong thẻ này.');
  }
  $('markNotice').hidden=true;
- r.review=v;gradeDrafts.delete(r.uid);savePanel();msg('Đã trả kết quả cho '+label(r.data)+' · '+v.score+'/10.');
+ r.review=v;gradeDrafts.delete(r.uid);savePanel();
+ const saved='Đã trả kết quả cho '+label(r.data)+' · '+v.score+'/10.';
+ if(goNext&&visibleRows.includes(r)){
+ const next=nextPending(r);
+ if(next){
+ try{await openGrade(next)}catch(error){throw Object.assign(Error(saved+' Chưa mở được bài tiếp theo: '+error.message),{local:true})}
+ }else closeWork();
+ msg(saved+(next?'':' Không còn bài chưa chấm trong danh sách đang lọc.'));
+ }else{showScan(r);msg(saved)}
  });
 };
 for(const id of ['import','readReview'])$(id).onchange=e=>{
@@ -1659,6 +1715,267 @@ function restoreTab(){
  });
  }
 }
+// Quick grading. The machine only suggests marks; nothing is sent until the teacher saves.
+const quickNotes=['Trò chơi rất sáng tạo.','Nên thêm hướng dẫn chơi.','Nên thêm nút chơi lại.','Chữ còn nhỏ, khó đọc.','Cần thể hiện rõ chủ đề Tết hơn.','Hãy đổi sang trò không mang tính cờ bạc.'];
+const praise=['chạy ổn định','luật chơi rõ','dễ điều khiển','bố cục dễ theo dõi','ý tưởng Tết sáng tạo'];
+const advice=['sửa lỗi để trò chơi chạy trọn vẹn','làm rõ luật chơi và kết quả','điều khiển dễ hơn, phản hồi rõ hơn','sắp xếp lại giao diện cho dễ nhìn','thêm nét Tết và sáng tạo riêng'];
+let activeMark=0,autoComment='',scanAll=false;
+const scans=new Map(),running=new Map();
+function scanKey(r){return r.uid?r.uid+':'+(r.requestId||r.submittedAt):'file:'+r.data.title+':'+r.data.html.length}
+function markValues(){return criteria.map((_,i)=>$('r'+i).value)}
+function paintRubric(){
+ const values=markValues(),legacy=$('rubric').dataset.legacy==='1',disabled=!!selected?.unlocked;
+ criteria.forEach((_,i)=>{
+ const row=$('rubric').children[i];if(!row)return;
+ row.classList.toggle('current',i===activeMark);
+ row.querySelector('small').textContent=values[i]===''?'Chưa chấm':(legacy?oldHints:hints)[i][values[i]];
+ for(const button of row.querySelectorAll('button')){
+ button.setAttribute('aria-pressed',String(button.dataset.mark===values[i]));button.disabled=disabled;
+ }
+ });
+ const ready=values.every(v=>v!=='');
+ $('total').textContent=ready?'Tổng '+values.reduce((a,b)=>a+Number(b),0)+'/10':'Chưa chấm đủ';
+ $('allMax').disabled=disabled;
+ for(const button of $('quickNotes').children){
+ button.setAttribute('aria-pressed',String($('comment').value.includes(button.textContent)));button.disabled=disabled;
+ }
+}
+function writeComment(scan){
+ const marks=markValues();
+ if(marks.some(v=>v===''))return '';
+ const good=praise.filter((_,i)=>marks[i]==='2'),fix=[];
+ marks.forEach((m,i)=>{if(m!=='2')fix.push(...(scan?.tips?.[i]?.length?scan.tips[i]:[advice[i]]))});
+ const list=[];
+ if(good.length)list.push('Điểm tốt: '+good.join(', ')+'.');
+ if(fix.length)list.push('Cần cải tiến: '+fix.join(', ')+'.');
+ return list.join(' ');
+}
+// Rewrite the comment only while the teacher has not edited it.
+function refreshComment(){
+ if($('comment').value!==autoComment||selected?.review)return;
+ $('comment').value=autoComment=writeComment(selected&&scans.get(scanKey(selected)));
+}
+function setMark(i,value){
+ if(!selected||selected.unlocked)return;
+ $('r'+i).value=value;refreshComment();paintRubric();rememberGrade();
+}
+$('allMax').onclick=()=>{
+ if(!selected||selected.unlocked)return;
+ criteria.forEach((_,i)=>$('r'+i).value='2');refreshComment();paintRubric();rememberGrade();
+};
+for(const text of quickNotes){
+ const button=add($('quickNotes'),'button',text);button.type='button';
+ button.onclick=()=>{
+ const box=$('comment'),had=box.value.includes(text);
+ box.value=(had?box.value.replace(text,''):box.value+' '+text).replace(/\s+/g,' ').trim().slice(0,1000);
+ paintRubric();rememberGrade();
+ };
+}
+$('comment').addEventListener('input',paintRubric);
+document.addEventListener('keydown',e=>{
+ if(!selected||$('grading').hidden||busy||document.querySelector('dialog[open]'))return;
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(!e.repeat)$('grading').requestSubmit($('publish'));return}
+ if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(e.target.tagName))return;
+ if(/^[012]$/.test(e.key)){const i=activeMark;activeMark=Math.min(4,i+1);setMark(i,e.key)}
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){activeMark=Math.max(0,Math.min(4,activeMark+(e.key==='ArrowDown'?1:-1)));paintRubric()}
+ else if(e.key==='ArrowRight'&&!$('nextWork').disabled&&!$('nextWork').hidden)$('nextWork').click();
+ else if(e.key==='ArrowLeft'&&!$('prevWork').disabled&&!$('prevWork').hidden)$('prevWork').click();
+ else return;
+ e.preventDefault();
+});
+function nextPending(r){
+ const at=visibleRows.indexOf(r);
+ return [...visibleRows.slice(at+1),...visibleRows.slice(0,Math.max(0,at))].find(x=>x!==r&&!x.review&&!x.unlocked);
+}
+// Runs inside the sandbox: starts the game, tries a few keys and clicks, then reports what happened.
+function probeGame(){
+ const errors=[],blocked=[],targets=new Set(),kinds={key:false,point:false};
+ const simple=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
+ const note=s=>{s=String(s||'');if(s&&errors.length<3&&!/pointer ?id|PointerCapture|no active pointer|user gesture|play\(\)/i.test(s))errors.push(s.slice(0,160))};
+ window.addEventListener('error',e=>note(e.message));
+ window.addEventListener('unhandledrejection',e=>{if(!/NotAllowed|Abort|NotSupported/.test(e.reason?.name))note(e.reason?.message||e.reason)});
+ document.addEventListener('securitypolicyviolation',e=>{
+  if(/^https?:/.test(e.blockedURI)&&/^(script|img|style)/.test(e.effectiveDirective)&&!/\/\/fonts\./.test(e.blockedURI)&&blocked.length<3)blocked.push(e.blockedURI.split('/')[2]);
+ });
+ const listen=EventTarget.prototype.addEventListener;
+ EventTarget.prototype.addEventListener=function(type,...rest){
+  if(/^key/.test(type))kinds.key=true;
+  if(/^(click|dblclick|mouse|pointer|touch|drag|drop)/.test(type)){kinds.point=true;if(this instanceof Element)targets.add(this)}
+  return listen.call(this,type,...rest);
+ };
+ HTMLElement.prototype.focus=window.focus=()=>{};
+ window.alert=()=>{};window.confirm=()=>true;window.prompt=()=>'1';
+ const wait=ms=>new Promise(done=>setTimeout(done,ms));
+ const seen=el=>{const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&getComputedStyle(el).visibility!=='hidden'};
+ const picture=c=>{try{return c.toDataURL()}catch{return 'x'}};
+ function state(){
+  const parts=[document.body.innerText];
+  [...document.body.querySelectorAll('*')].slice(0,700).forEach(el=>parts.push(el.getAttribute('class'),el.disabled,el.style.cssText,el.getAttribute('transform')));
+  [...document.querySelectorAll('canvas')].slice(0,2).forEach(c=>parts.push(picture(c)));
+  return parts.join('|');
+ }
+ function empty(){
+  if(document.body.innerText.trim())return false;
+  const els=[...document.body.querySelectorAll('*')].filter(el=>!/^(SCRIPT|STYLE)$/.test(el.tagName)&&seen(el));
+  return !els.some(el=>{
+   if(el.tagName!=='CANVAS')return /^(IMG|SVG|INPUT|BUTTON)$/i.test(el.tagName)||/url|gradient/.test(getComputedStyle(el).backgroundImage)||getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)';
+   const blank=document.createElement('canvas');blank.width=el.width;blank.height=el.height;
+   return picture(el)!==picture(blank);
+  });
+ }
+ function press(key,code){
+  for(const type of ['keydown','keyup']){
+   const e=new KeyboardEvent(type,{key,code:key===' '?'Space':key,bubbles:true,cancelable:true});
+   for(const name of ['keyCode','which'])Object.defineProperty(e,name,{value:code});
+   (document.activeElement||document.body).dispatchEvent(e);
+  }
+ }
+ const top=el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return !!hit&&(el.contains(hit)||hit.contains(el))};
+ function tap(x,y){
+  const el=document.elementFromPoint(x,y);
+  if(!el||el.closest('a[href]'))return;
+  for(const type of ['pointermove','mousemove','pointerdown','mousedown','pointerup','mouseup','click'])
+   el.dispatchEvent(new (type.startsWith('pointer')?PointerEvent:MouseEvent)(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,view:window}));
+ }
+ window.addEventListener('load',async()=>{
+  await wait(350);
+  const root=document.documentElement,body=document.body,before=state();
+  const zoom=root.currentCSSZoom||1;
+  const size=[Math.max(root.scrollWidth,body.scrollWidth)*zoom,Math.max(root.scrollHeight,body.scrollHeight)*zoom];
+  let blank=empty();
+  if([window,document,body].some(t=>t.onkeydown||t.onkeyup||t.onkeypress))kinds.key=true;
+  if([window,document,...document.querySelectorAll('*')].some(t=>t.onclick||t.onmousedown||t.onmousemove||t.onpointerdown||t.onpointermove||t.ontouchstart||t.ondragstart||t.ondrop))kinds.point=true;
+  for(let i=0;i<2;i++){
+   // Only a button that is really on top counts, not one behind a rules panel.
+   const start=[...document.querySelectorAll('button,[onclick],input[type=button],[role=button],.btn')].find(el=>{
+    const text=simple(el.innerText||el.value);
+    return !el.closest('a[href]')&&seen(el)&&/bat dau|choi|start|play|da hieu|san sang|dong y|\bok\b/.test(text)&&!/cach choi|luat choi|huong dan|choi lai/.test(text)&&top(el);
+   });
+   if(!start)break;
+   start.click();await wait(200);
+  }
+  for(const [key,code] of [['ArrowLeft',37],['ArrowRight',39],['ArrowUp',38],[' ',32]]){press(key,code);await wait(40)}
+  for(const [x,y] of [[.5,.5],[.35,.6],[.65,.6],[.5,.75]]){tap(innerWidth*x,innerHeight*y);await wait(60)}
+  for(const el of [...new Set([...targets,...[...document.querySelectorAll('*')].filter(x=>x.onclick||x.onpointerdown||x.onmousedown)])].filter(x=>x.isConnected&&seen(x)&&!x.closest('a[href]')&&!/luat|huong dan|cach choi/.test(simple(x.innerText))&&top(x)).slice(0,6)){
+   if(state()!==before)break;
+   const b=el.getBoundingClientRect();tap(b.left+b.width/2,b.top+b.height/2);await wait(50);
+  }
+  await wait(350);
+  if([window,document,...document.querySelectorAll('*')].some(t=>t.onclick||t.onpointerdown||t.onmousedown))kinds.point=true;
+  blank=blank&&empty();
+  parent.postMessage({type:'ai9:probe',errors,blocked,blank,key:kinds.key,point:kinds.point,changed:state()!==before,scale:Math.min(1,innerWidth/size[0],innerHeight/size[1])},'*');
+ });
+}
+const tetWords=['tết','xuân','lì xì','bánh chưng','bánh tét','hoa mai','hoa đào','cây mai','cây đào','cây nêu','câu đối','năm mới','ngũ quả','lộc','pháo','múa lân','đèn lồng','ông đồ','táo quân','giao thừa','mứt','dưa hấu','ô ăn quan','🧧','🌸','🏮','🎆','🎇','🧨','🌼'];
+function judge(r,p){
+ const html=r.data.html.normalize('NFC').toLowerCase(),title=r.data.title.normalize('NFC').toLowerCase();
+ const flags=[],notes=[],tips=[[],[],[],[],[]],marks=[2,2,2,2,1];
+ const has=re=>re.test(html);
+ if(p.hang)return {crash:true,flags:[p.hang]};
+ if(p.blank){marks[0]=marks[3]=0;flags.push('Mở ra không thấy gì trên màn hình')}
+ if(p.errors.length){marks[0]=Math.min(marks[0],p.changed?1:0);flags.push('Mã báo lỗi: '+p.errors[0]);tips[0].push('sửa lỗi trong mã lệnh')}
+ if(p.blocked.length){marks[0]=Math.min(marks[0],1);flags.push('Dùng hình hoặc thư viện từ mạng: '+p.blocked.join(', '));tips[0].push('không dùng hình ảnh hay thư viện từ mạng')}
+ const checks=[['điểm hoặc số lượt',/điểm|score|lượt/],['kết quả thắng thua hoặc kết thúc',/thắng|thua|kết thúc|hết giờ|hết mạng|hoàn thành|chúc mừng|xuất sắc|game ?over|chiến thắng|\bwin/],['nút chơi lại',/chơi lại|ván mới|chơi tiếp|làm lại|bắt đầu lại|restart|reset|chơi mới/],['hướng dẫn chơi',/hướng dẫn|luật chơi|cách chơi|di chuyển|nhấn|bấm|dùng phím|phím mũi tên|kéo/]];
+ const missing=checks.filter(c=>!has(c[1])).map(c=>c[0]);
+ marks[1]=missing.length<=1&&!missing.includes(checks[1][0])?2:missing.length<4?1:0;
+ if(missing.length){notes.push('Không tìm thấy '+missing.join(', '));tips[1].push(...missing.map(m=>'thêm '+m))}
+ if(!p.key&&!p.point){marks[2]=0;flags.push('Không thấy cách điều khiển bằng phím hay chuột')}
+ else if(!p.changed){marks[2]=1;flags.push('Bấm thử nhưng màn hình không thay đổi')}
+ else notes.push('Điều khiển bằng '+[p.key&&'phím',p.point&&'chuột'].filter(Boolean).join(' và '));
+ if(p.blank||(p.errors.length&&!p.changed))marks[2]=Math.min(marks[2],0);
+ if(p.scale<.65&&!p.blank){marks[3]=1;notes.push('Trang dài hoặc rộng hơn màn hình khá nhiều');tips[3].push('thu gọn trang cho vừa màn hình')}
+ if(/\balert\s*\(/.test(html))notes.push('Có thông báo kiểu alert, khung chơi thử không hiện. Tải HTML để xem đủ');
+ const tet=tetWords.filter(w=>html.includes(w)||title.includes(w));
+ if(!tet.length){marks[4]=0;flags.push('Chưa thấy nét Tết');tips[4].push('thể hiện chủ đề Tết')}
+ else if(tet.length<2)notes.push('Ít nét Tết: '+tet[0]);
+ const gamble=(title+' '+html).match(/xì dách|xì lát|xập xám|bầu cua|tài xỉu|bài cào|cá cược|đặt cược|tiền cược|nhà cái|poker|blackjack|casino|slot machine/);
+ if(gamble){flags.push('Có dấu hiệu trò cờ bạc: '+gamble[0]);tips[4].push('đổi sang trò không mang tính cờ bạc')}
+ const other=title.match(/minecraft|creeper|among us|roblox|free fire|liên quân|pubg|mario|zombie/);
+ if(other)flags.push('Tên trò gợi ý chủ đề khác: '+other[0]);
+ return {marks,flags,notes,tips};
+}
+function runProbe(r){
+ return new Promise(done=>{
+ const box=document.createElement('iframe');
+ box.className='probe';box.tabIndex=-1;box.setAttribute('aria-hidden','true');
+ box.setAttribute('sandbox','allow-scripts allow-forms');box.referrerPolicy='no-referrer';
+ box.srcdoc=previewPolicy+previewSetup+'<script>('+probeGame.toString()+')();<\/script>'+r.data.html;
+ const finish=p=>{clearTimeout(timer);window.removeEventListener('message',heard);box.remove();done(p)};
+ const heard=event=>{
+ const d=event.data;
+ if(event.source!==box.contentWindow||d?.type!=='ai9:probe')return;
+ const list=x=>Array.isArray(x)?x.slice(0,3).map(s=>String(s).slice(0,160)):[];
+ finish({errors:list(d.errors),blocked:list(d.blocked),blank:!!d.blank,key:!!d.key,point:!!d.point,changed:!!d.changed,scale:Number(d.scale)||1});
+ };
+ const timer=setTimeout(()=>finish({hang:'Trò chơi không phản hồi sau 9 giây'}),9000);
+ window.addEventListener('message',heard);document.body.append(box);
+ });
+}
+function saveScans(){saveTab('scans',{done:[...scans],running:[...running.keys()]})}
+function scanTarget(){
+ const free=r=>r&&!scans.has(scanKey(r))&&!running.has(scanKey(r));
+ if(selected){
+ if(free(selected)&&!selected.review)return selected;
+ const next=nextPending(selected);return free(next)?next:null;
+ }
+ return scanAll?visibleRows.find(r=>free(r)&&!r.review&&!r.unlocked):null;
+}
+function pumpScans(){
+ while(mode==='panel'&&running.size<2){
+ const r=scanTarget();if(!r)break;
+ const key=scanKey(r);
+ running.set(key,true);saveScans();
+ runProbe(r).then(p=>{
+ if(!running.delete(key))return;
+ scans.set(key,judge(r,p));saveScans();
+ if(selected&&scanKey(selected)===key)showScan(selected);
+ else if(!selected)paintScan(visibleRows.find(x=>scanKey(x)===key));
+ pumpScans();
+ });
+ }
+ if(scanAll&&!running.size&&!selected){scanAll=false;renderRows()}
+ scanProgress();
+}
+function scanProgress(){
+ const list=visibleRows.filter(r=>!r.review&&!r.unlocked),done=list.filter(r=>scans.has(scanKey(r)));
+ $('scanAll').textContent=scanAll?'Dừng kiểm tra':'Kiểm tra tự động';
+ $('scanAll').disabled=!scanAll&&done.length===list.length;
+ $('scanInfo').textContent=!list.length?'':done.length?'Đã kiểm tra '+done.length+'/'+list.length+' bài chưa chấm · '+done.filter(r=>scans.get(scanKey(r)).flags.length).length+' bài cần xem kỹ':'Máy mở thử từng bài chưa chấm rồi gợi ý điểm. Điểm chỉ gửi khi thầy cô bấm lưu.';
+ $('gradeNext').hidden=!list.length;
+}
+$('scanAll').onclick=()=>{scanAll=!scanAll;pumpScans()};
+$('gradeNext').onclick=()=>{const r=visibleRows.find(x=>!x.review&&!x.unlocked);if(r)openGrade(r)};
+function scanScore(scan){return scan.marks.reduce((a,b)=>a+b,0)}
+function paintScan(r){
+ const box=r?.scanBox;if(!box)return;
+ box.replaceChildren();
+ const scan=scans.get(scanKey(r));
+ if(!scan||r.review||r.unlocked)return;
+ if(scan.marks)add(box,'small','Máy gợi ý '+scanScore(scan)+'/10');
+ for(const flag of scan.flags)add(box,'small',flag,'flag');
+}
+function showScan(r){
+ const box=$('machine'),scan=scans.get(scanKey(r));box.replaceChildren();
+ box.hidden=!!r.review||!!r.unlocked;
+ if(box.hidden)return;
+ if(!scan){add(box,'p','Máy đang mở thử trò chơi…');return}
+ add(box,'strong',scan.marks?'Máy gợi ý '+scanScore(scan)+'/10':'Máy chưa kiểm tra được bài này');
+ for(const flag of scan.flags)add(box,'p',flag,'flag');
+ for(const text of scan.notes||[])add(box,'p',text);
+ if(!scan.marks)return;
+ add(box,'p','Giao diện và ý tưởng cần thầy cô xem trực tiếp.','sub');
+ // Keep anything the teacher has already entered.
+ if((r.uid?gradeDrafts.has(r.uid):r.edits)||markValues().some(v=>v!==''))return;
+ scan.marks.forEach((m,i)=>$('r'+i).value=m);
+ refreshComment();paintRubric();
+}
+function restoreScans(){
+ const saved=loadTab('scans');if(!saved)return;
+ for(const [key,scan] of saved.done||[])if(Array.isArray(scan?.flags))scans.set(key,scan);
+ // A game that froze the page must not be opened again on its own.
+ for(const key of saved.running||[])if(!scans.has(key))scans.set(key,{crash:true,flags:['Lần kiểm tra trước bị ngắt giữa chừng, hãy mở xem trực tiếp']});
+}
+restoreScans();
 document.addEventListener('DOMContentLoaded',restoreTab,{once:true});
 </script>
 </body>
