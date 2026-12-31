@@ -232,7 +232,8 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <label class="drop" id="drop" hidden><input type="file" class="hiddenInput" id="file" accept=".html,.htm">
 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>
 <span id="filename">Chọn hoặc kéo thả tệp HTML vào đây</span><br><small>Một tệp .html hoặc .htm, tối đa 1 MB</small></label>
-<label>Tên trò chơi<input id="title" maxlength="75" required placeholder="Tự điền từ trò chơi, em có thể sửa"></label>
+<label>Tên trò chơi<select id="titlePick" required><option value="">Chọn tên trò chơi</option></select></label>
+<label id="titleBox" hidden>Tên trò chơi em tự đặt<input id="title" maxlength="75" placeholder="VD Món ngon ngày Tết"></label>
 <p class="sub" id="rename"></p>
 <button class="primary" id="send">Nộp bài</button>
 <p class="sub">Sau khi nộp, hãy lưu mã 8 ký tự để mở bài và xem điểm ở nhà.</p>
@@ -257,7 +258,8 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <p class="sub">Chọn tệp mới hoặc dán mã đã sửa. Em được thay bài một lần và vẫn dùng mã nhận bài cũ.</p>
 <label>Chọn tệp HTML đã sửa<input id="newFile" type="file" accept=".html,.htm"></label>
 <label>Mã HTML bản sửa<textarea id="newCode" rows="6" spellcheck="false" wrap="off" placeholder="Dán mã HTML tại đây" required></textarea></label>
-<label>Tên trò chơi<input id="newTitle" maxlength="75" required></label>
+<label>Tên trò chơi<select id="newTitlePick" required><option value="">Chọn tên trò chơi</option></select></label>
+<label id="newTitleBox" hidden>Tên trò chơi em tự đặt<input id="newTitle" maxlength="75"></label>
 <p id="newHint" class="sub" role="status"></p>
 <div class="row"><button type="button" id="tryNew">Chơi thử bản sửa</button><button type="submit" class="primary" id="resend" aria-describedby="newHint">Nộp lại</button></div>
 </form><hr>
@@ -354,6 +356,33 @@ const hints=[
  ['Chưa thể hiện chủ đề','Có nét Tết','Có nét Tết và sáng tạo riêng']
 ];
 for(let i=1;i<=9;i++)for(const id of ['cls','filter','newClass'])$(id).add(new Option('9/'+i,'9/'+i));
+// The nine sample games. The key is matched against the slug of the HTML title or file name.
+const games=[['Lật thẻ ngày Tết','latthe'],['Dọn nhà đón Tết','donnha'],['Hái lộc đầu xuân','hailoc'],['Hứng lì xì','hunglixi'],['Lô tô ngày Tết','loto'],
+ ['Bày mâm ngũ quả','mamnguqua'],['Cờ ca-rô hoa mai, hoa đào','caro'],['Chú dê về quê ăn Tết','chudeve'],['Ô ăn quan','oanquan']];
+const otherGame='other';
+for(const id of ['titlePick','newTitlePick']){
+ for(const [name] of games)$(id).add(new Option(name));
+ $(id).add(new Option('Trò chơi khác (tự đặt tên)',otherGame));
+}
+function findGame(text){
+ const s=slug(text).toLowerCase();
+ return games.find(([,key])=>s.includes(key))?.[0]||'';
+}
+// #title and #newTitle keep the submitted name; the list only fills them in.
+function syncTitle(id){
+ const input=$(id),pick=$(id+'Pick'),name=input.value.trim();
+ if(name)pick.value=games.some(g=>g[0]===name)?name:otherGame;
+ else if(pick.value!==otherGame)pick.value='';
+ $(id+'Box').hidden=!(input.required=pick.value===otherGame);
+ pick.setCustomValidity('');
+}
+function pickTitle(id){
+ const input=$(id),other=$(id+'Pick').value===otherGame;
+ input.value=other?'':$(id+'Pick').value;
+ syncTitle(id);input.oninput();
+ if(other)input.focus();
+}
+for(const id of ['title','newTitle'])$(id+'Pick').oninput=()=>pickTitle(id);
 function renderRubric(legacy){
  $('rubric').replaceChildren();
  (legacy?oldCriteria:criteria).forEach((title,i)=>{
@@ -504,9 +533,11 @@ function updateSource(html,fallback=''){
  if(!input.value.trim()||input.value===suggestedTitle){
  const raw=html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1]||'';
  const text=document.createElement('textarea');text.innerHTML=raw;
- suggestedTitle=(text.value.trim()||fallback).replace(/\s+/g,' ').trim().slice(0,75);
+ const found=(text.value.trim()||fallback).replace(/\s+/g,' ').trim().slice(0,75);
+ suggestedTitle=$('titlePick').value===otherGame?found:findGame(found);
  input.value=suggestedTitle;input.setCustomValidity('');
  }
+ syncTitle('title');
  rename();view(html,saveName);msg();
 }
 function extractCode(raw){
@@ -581,7 +612,7 @@ function label(d){return d.cls+' · '+(d.stt?'STT '+d.stt+' · '+d.name:'Nhóm '
 function ready(){
  msg();
  for(const c of $('entry').querySelectorAll('[required]')){
- if(c.id==='title'&&!draft){
+ if(c.id==='titlePick'&&!draft){
  const target=pasting?$('code'):$('file');
  target.focus();target.scrollIntoView({block:'center'});
  msg(pasting?($('code').value.trim()?$('codeState').textContent:'Dán mã HTML trước khi nộp.'):'Chọn tệp trò chơi trước khi nộp.',true);return false;
@@ -822,7 +853,7 @@ function offerReplacement(x){
  const match=saved?.uid===x.ownerUid&&saved?.id===x.requestId;
  $('newTitle').value=match?saved.title:x.state.data.title;
  $('newCode').value=match?saved.code:'';
- checkReplacement();
+ syncTitle('newTitle');checkReplacement();
 }
 function replacementHint(text,warn=false){
  $('newHint').className=warn?'notice warn':'sub';
@@ -838,7 +869,7 @@ function checkReplacement(submitting=false){
  const unchanged=html&&html.replace(/\r\n?/g,'\n')===replacing.state.data.html.replace(/\r\n?/g,'\n');
  const problem=error||(!html?'Chọn tệp hoặc dán mã HTML đã sửa (tối đa 1 MB).':
  unchanged?'Mã vẫn giống bài đã nộp. Hãy chọn tệp mới hoặc dán mã đã sửa.':
- !title?'Hãy nhập tên trò chơi.':title.length>75?'Tên trò chơi tối đa 75 ký tự.':'');
+ !title?($('newTitlePick').value===otherGame?'Hãy nhập tên trò chơi.':'Hãy chọn tên trò chơi.'):title.length>75?'Tên trò chơi tối đa 75 ký tự.':'');
  $('tryNew').disabled=!html;
  if(submitting&&problem){replacementError(problem);return null}
  replacementHint(problem||Math.ceil(bytes/1024)+' KB · Sẵn sàng nộp lại.',!!(error||unchanged));
@@ -1478,7 +1509,7 @@ function restoreTab(){
  $('filename').textContent=fileName+' · '+Math.ceil(new Blob([fileHTML]).size/1024)+' KB';
  }
  selectSource(saved.pasting!==false);
- $('title').value=saved.fields.title||'';rename();
+ $('title').value=saved.fields.title||'';syncTitle('title');rename();
  $('autosave').textContent='Đã khôi phục thông tin và bản nháp trong thẻ này.';
  }
  const screen=loadTab('screen');
