@@ -252,14 +252,14 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <p id="codeInfo" role="status" class="sub"></p>
 <div class="row"><button hidden id="issue">Tạo mã nhận bài</button><button hidden id="closeBook">Đóng bài</button></div>
 <div id="receipt"></div>
-<form id="replacement" hidden>
+<form id="replacement" hidden novalidate>
 <h3>Nộp lại trò chơi</h3>
 <p class="sub">Chọn tệp mới hoặc dán mã đã sửa. Em được thay bài một lần và vẫn dùng mã nhận bài cũ.</p>
 <label>Chọn tệp HTML đã sửa<input id="newFile" type="file" accept=".html,.htm"></label>
 <label>Mã HTML bản sửa<textarea id="newCode" rows="6" spellcheck="false" wrap="off" placeholder="Dán mã HTML tại đây" required></textarea></label>
 <label>Tên trò chơi<input id="newTitle" maxlength="75" required></label>
 <p id="newHint" class="sub" role="status"></p>
-<div class="row"><button type="button" id="tryNew">Chơi thử bản sửa</button><button class="primary" id="resend">Nộp lại</button></div>
+<div class="row"><button type="button" id="tryNew">Chơi thử bản sửa</button><button type="submit" class="primary" id="resend" aria-describedby="newHint">Nộp lại</button></div>
 </form><hr>
 <label>Mở phiếu kết quả do giáo viên gửi<input id="readReview" type="file" accept=".json"></label>
 <div id="offlineResult"></div></section>
@@ -306,6 +306,12 @@ body.wide #viewer{position:fixed;inset:0;z-index:5;height:100vh;height:100dvh;mi
 <p id="playerHint" class="sub">Bấm vào trò chơi để dùng bàn phím. Kỷ lục chỉ lưu đến khi đóng hoặc chạy lại.</p>
 </aside></div>
 <footer class="sub">Tin học 9 · Hội chợ trò chơi Xuân</footer></main>
+<dialog id="resendDialog" aria-labelledby="resendHeading">
+<h2 id="resendHeading">Xác nhận nộp lại</h2>
+<p id="resendSummary" class="wrap"></p>
+<p>Bản sửa sẽ thay bài cũ và chờ giáo viên chấm lại. Mã nhận bài vẫn giữ nguyên.</p>
+<div class="row"><button id="cancelResend" autofocus>Quay lại</button><button id="confirmResend" class="primary">Xác nhận nộp lại</button></div>
+</dialog>
 <dialog id="classDialog" aria-labelledby="classHeading">
 <form id="classForm">
 <h2 id="classHeading">Sửa lớp học sinh</h2>
@@ -818,12 +824,24 @@ function offerReplacement(x){
  $('newCode').value=match?saved.code:'';
  checkReplacement();
 }
-function checkReplacement(){
+function replacementHint(text,warn=false){
+ $('newHint').className=warn?'notice warn':'sub';
+ $('newHint').textContent=text;
+}
+function replacementError(text){
+ replacementHint(text,true);
+ $('newHint').scrollIntoView({block:'center'});
+}
+function checkReplacement(submitting=false){
  const {html,error,bytes}=extractCode($('newCode').value);
  const title=$('newTitle').value.trim();
  const unchanged=html&&html.replace(/\r\n?/g,'\n')===replacing.state.data.html.replace(/\r\n?/g,'\n');
- $('newHint').textContent=error||(unchanged?'Mã chưa thay đổi. Hãy chọn bản đã sửa.':html?Math.ceil(bytes/1024)+' KB · Bản cũ chỉ được thay sau khi nộp thành công.':'Tối đa 1 MB');
- $('tryNew').disabled=!html;$('resend').disabled=!html||!title||!!unchanged;
+ const problem=error||(!html?'Chọn tệp hoặc dán mã HTML đã sửa (tối đa 1 MB).':
+ unchanged?'Mã vẫn giống bài đã nộp. Hãy chọn tệp mới hoặc dán mã đã sửa.':
+ !title?'Hãy nhập tên trò chơi.':title.length>75?'Tên trò chơi tối đa 75 ký tự.':'');
+ $('tryNew').disabled=!html;
+ if(submitting&&problem){replacementError(problem);return null}
+ replacementHint(problem||Math.ceil(bytes/1024)+' KB · Sẵn sàng nộp lại.',!!(error||unchanged));
  return {...replacing.state.data,title,html};
 }
 function rememberReplacement(){
@@ -837,9 +855,10 @@ $('newFile').onchange=e=>{
  const file=e.target.files[0];e.target.value='';
  if(!file)return;
  job(async()=>{
- if(!/\.html?$/i.test(file.name)||file.size>1048576)fail('Hãy chọn tệp HTML tối đa 1 MB.');
- const text=await file.text();
- if(!validHTML(text))fail('Tệp không chứa trò chơi HTML hợp lệ.');
+ if(!/\.html?$/i.test(file.name)||file.size>1048576)return replacementError('Hãy chọn tệp HTML tối đa 1 MB.');
+ let text;
+ try{text=await file.text()}catch{return replacementError('Không đọc được tệp. Hãy chọn lại hoặc dán mã HTML.')}
+ if(!validHTML(text))return replacementError('Tệp không chứa trò chơi HTML hợp lệ.');
  $('newCode').value=text;rememberReplacement();
  });
 };
@@ -848,16 +867,33 @@ $('tryNew').onclick=()=>{
 };
 $('replacement').onsubmit=e=>{
  e.preventDefault();
- if(!replacing)return;
- const old=replacing,d=checkReplacement(),ctx=visitor||student,uid=ctx?.auth.currentUser?.uid;
- if($('resend').disabled||!check(d,true)||!uid||uid!==old.ownerUid)return;
- if(!confirm('Nộp lại “'+d.title+'” cho '+label(old.state.data)+'? Bản mới sẽ thay bài cũ và chờ giáo viên chấm lại.'))return;
+ if(!replacing)return msg('Bấm Làm mới để kiểm tra quyền nộp lại.',true);
+ const d=checkReplacement(true);
+ if(!d)return;
+ if(!check(d,true))return replacementError('Thông tin bài không hợp lệ. Bấm Làm mới và kiểm tra lại lớp, họ tên, số thứ tự.');
+ const uid=(visitor||student)?.auth.currentUser?.uid;
+ if(!uid||uid!==replacing.ownerUid)return replacementError('Phiên mở bài đã thay đổi. Hãy mở lại đúng bài bằng mã nhận bài 8 ký tự.');
+ $('resendSummary').textContent=label(d)+' · Lần nộp '+((Number(replacing.revision)||1)+1);
+ $('resendDialog').showModal();
+};
+$('cancelResend').onclick=()=>$('resendDialog').close();
+$('confirmResend').onclick=()=>{
+ $('resendDialog').close();
+ const old=replacing,ctx=visitor||student,uid=ctx?.auth.currentUser?.uid;
+ if(!old||!uid||uid!==old.ownerUid)return replacementError('Phiên đã hết hạn. Hãy mở lại bài bằng mã nhận bài 8 ký tự.');
+ const d=checkReplacement(true);
+ if(!d)return;
+ if(!navigator.onLine)return replacementError('Đang mất kết nối. Kiểm tra mạng rồi bấm Nộp lại.');
  job(async()=>{
+ msg();
+ $('resend').textContent='Đang gửi…';
+ replacementHint('Đang kiểm tra quyền và gửi bản sửa. Vui lòng đợi xác nhận.');
+ try{
  const ref=path(ctx,'results',uid);
  const [latest,mark]=await Promise.all([read(ref),read(path(ctx,'reviews',uid))]);
  if(!latest||latest.requestId!==old.requestId||!reviewState(mark,old.requestId).unlocked||(correctedClass(mark)||latest.className)!==d.cls)
  fail('Bài đã thay đổi hoặc giáo viên đã khóa lại. Bấm Làm mới để kiểm tra.');
- const id=crypto.randomUUID();
+ const id=crypto.randomUUID?.()||randomCode()+randomCode()+randomCode();
  const tx=await commitExisting(ref,current=>{
  if(!current||current.ownerUid!==uid||current.requestId!==old.requestId||!current.submitted)return;
  // The original submittedAt and identity fields are immutable in the shared rules.
@@ -874,7 +910,17 @@ $('replacement').onsubmit=e=>{
  $('filename').textContent='Chọn hoặc kéo thả tệp HTML vào đây';selectSource(true);saveStudent();
  }
  }
- receipt(updated,mark);msg('Đã nộp lại thành công. Mã nhận bài vẫn giữ nguyên.');
+ receipt(updated,mark);
+ msg('Đã nộp lại thành công. '+versionLabel(updated)+'. Mã nhận bài vẫn giữ nguyên.');
+ $('receipt').scrollIntoView({block:'center'});
+ }catch(error){
+ const detail=String(error.code||error.message);
+ const reason=error.local?error.message:
+ /permission.denied/i.test(detail)?'Firebase từ chối nộp lại. Bấm Làm mới và nhờ giáo viên kiểm tra quyền mở khóa.':
+ 'Chưa xác nhận được lần nộp này. Kiểm tra mạng rồi bấm Làm mới để xem mã lần nộp trước khi thử lại.';
+ if($('replacement').hidden)msg(reason,true);
+ else replacementError(reason);
+ }finally{$('resend').textContent='Nộp lại'}
  });
 };
 function receipt(x,v){
