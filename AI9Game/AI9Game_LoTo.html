@@ -31,20 +31,23 @@ dialog h2{margin-bottom:14px;color:#a01818}
 dialog form{margin-top:16px}
 button{margin:4px;padding:10px 20px}
 button:disabled{opacity:.45;cursor:default}
-#che{margin-bottom:10px}
-#che button{color:#fff1cc;background:#5d0d0d;border:2px solid #c98f1f}
+#che{display:flex;justify-content:center;gap:22px;margin-bottom:10px}
+#che div{display:flex;gap:4px}
+#che button{margin:0;padding:8px 14px;color:#fff1cc;background:#5d0d0d;border:2px solid #c98f1f}
 #che button:hover{background:#a01c1c}
 #che button.chon{color:#5c0b0b;background:#ffd45c;border-color:#ffd45c}
 #ban{display:flex;gap:20px;justify-content:center;align-items:stretch}
 #vunggoi{width:330px;padding:16px;border-radius:12px;background:#2f7d6b}
 #so{width:150px;height:150px;margin:0 auto 12px;border-radius:50%;background:#fff8e6;color:#a01818;font:800 84px/150px TieuDe,Arial,sans-serif}
 #rao{height:104px;font-style:italic;line-height:1.4}
-#phieu table{border-spacing:3px;padding:6px;margin-bottom:8px;background:#fff8e6;border-radius:12px;color:#4a1510}
-#phieu td{width:62px;height:39px;padding:0;font-size:24px;font-weight:bold;background:#fff;border:1px solid #d9b96a}
+#phieu table{width:610px;table-layout:fixed;border-spacing:3px;padding:6px;margin-bottom:8px;background:#fff8e6;border-radius:12px;color:#4a1510}
+#phieu td{height:39px;padding:0;font-size:24px;font-weight:bold;background:#fff;border:1px solid #d9b96a}
 #phieu td.trong{background:#c41c1c;border-color:#c41c1c}
 #phieu td.co{cursor:pointer}
 #phieu td.co:hover{background:#ffe59a}
 #phieu td.dau{background:radial-gradient(circle,#ffd45c 18px,#fff 19px)}
+#phieu.to td{height:76px;font-size:30px}
+#phieu.to td.dau{background:radial-gradient(circle,#ffd45c 27px,#fff 28px)}
 #hang{display:flex;align-items:center;gap:14px;width:600px;height:50px}
 #hang #tin{flex:1;margin:0;text-align:left;font-size:19px;line-height:1.3}
 #kinh{margin:0;padding:8px 40px;font-size:26px}
@@ -56,9 +59,12 @@ button:disabled{opacity:.45;cursor:default}
 <div class="trai"><a href="AI9Game_TrangChu.html">‹ Trang chủ</a><button id="nutluat">Luật chơi</button></div>
 <h1>Lô tô ngày Tết</h1>
 </header>
-<p>Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang của một trong hai phiếu thì bấm “Kinh!”.</p>
+<p>Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang thì bấm “Kinh!”.</p>
 <div id="che">
-<button id="motminh">Máy gọi số</button><button id="calop">Cả lớp</button><button id="moi">Ván mới</button>
+<div><button id="motminh">Máy gọi số</button><button id="calop">Cả lớp</button></div>
+<div><button id="day60">Số 1–60</button><button id="day90">Số 1–90</button></div>
+<div><button id="mot">1 phiếu</button><button id="hai">2 phiếu</button></div>
+<button id="moi">Ván mới</button>
 </div>
 <div id="ban">
 <div id="vunggoi">
@@ -75,11 +81,12 @@ button:disabled{opacity:.45;cursor:default}
 <dialog id="luat">
 <h2>Luật chơi</h2>
 <ol class="luat">
-<li>Có 2 phiếu, mỗi phiếu 3 hàng ngang, mỗi hàng 5 số. Các số từ 1 đến 90, hai phiếu không trùng số.</li>
+<li>Chọn dãy số 1–60 (ván ngắn) hoặc 1–90 (ván dài), chọn chơi 1 hay 2 phiếu. Đổi lựa chọn thì sang ván mới.</li>
+<li>Mỗi phiếu có 3 hàng ngang, mỗi hàng 5 số. Hai phiếu không trùng số.</li>
 <li><b>Máy gọi số:</b> bấm “Gọi số”, hoặc “Tự gọi” để máy gọi 20 giây một số. Chỉ đánh dấu được số đã gọi.</li>
-<li><b>Cả lớp:</b> một bạn gọi số, mỗi máy dò 2 phiếu.</li>
+<li><b>Cả lớp:</b> một bạn gọi số, các máy cùng chọn một dãy số và số phiếu như nhau.</li>
 <li>Bấm vào số trên phiếu để đánh dấu, bấm lần nữa để bỏ.</li>
-<li>Đánh dấu đủ 5 số trên một hàng ngang của phiếu nào cũng được, rồi bấm “Kinh!” để thắng. Ở chế độ Cả lớp, mọi người cùng kiểm tra lại hàng đó.</li>
+<li>Đủ 5 số trên một hàng ngang của phiếu nào cũng được, bấm “Kinh!” để thắng. Ở chế độ Cả lớp, mọi người cùng kiểm tra lại hàng đó.</li>
 <li>Chơi vui lấy lời chúc, không chơi ăn tiền.</li>
 </ol>
 <form method="dialog"><button>Đã hiểu</button></form>
@@ -93,23 +100,25 @@ const CAU_RAO = [
   "Én về báo hiệu mùa xuân,<br>Nhìn lên màn chiếu xa gần dò mau:"
 ];
 const $ = id => document.getElementById(id);
-let phieu = [], dau = new Set(), daGoi = [], luot = 0, caLop = false, xong = false, hen = null;
+let phieu = [], dau = new Set(), daGoi = [], luot = 0, caLop = false, toiDa = 90, soPhieu = 2, xong = false, hen = null;
 
 function tron(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 
-// Phiếu 3 hàng x 9 cột, mỗi hàng 5 số; cột 1 là 1-9, cột 2 là 10-19, ..., cột 9 là 80-90
-function taoPhieu() {
+// Phiếu 3 hàng, mỗi hàng 5 số. Mỗi cột một chục: cột 1 là 1-9, cột 2 là 10-19, ..., cột cuối gồm cả số lớn nhất.
+// Dãy 1-60 có 6 cột, dãy 1-90 có 9 cột. daCo là các số đã nằm ở phiếu khác.
+function taoPhieu(daCo) {
+  const soCot = toiDa / 10;
   let cho;
   do {
-    cho = [0, 1, 2].map(() => tron([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 5));
-  } while (new Set(cho.flat()).size < 9);
-  const p = [0, 1, 2].map(() => Array(9).fill(0));
-  for (let c = 0; c < 9; c++) {
-    const dauCot = c === 0 ? 1 : c * 10, cuoiCot = c === 8 ? 90 : c * 10 + 9, day = [];
-    for (let n = dauCot; n <= cuoiCot; n++) day.push(n);
+    cho = [0, 1, 2].map(() => tron([...Array(soCot).keys()]).slice(0, 5));
+  } while (new Set(cho.flat()).size < soCot);
+  const p = [0, 1, 2].map(() => Array(soCot).fill(0));
+  for (let c = 0; c < soCot; c++) {
+    const dauCot = c === 0 ? 1 : c * 10, cuoiCot = c === soCot - 1 ? toiDa : c * 10 + 9, day = [];
+    for (let n = dauCot; n <= cuoiCot; n++) if (!daCo.includes(n)) day.push(n);
     const hang = [0, 1, 2].filter(h => cho[h].includes(c));
     const so = tron(day).slice(0, hang.length).sort((a, b) => a - b);
     hang.forEach((h, i) => { p[h][c] = so[i]; });
@@ -117,19 +126,13 @@ function taoPhieu() {
   return p;
 }
 
-// Hai phiếu không trùng số, ghép thành 6 hàng: hàng 0-2 là phiếu 1, hàng 3-5 là phiếu 2
-function taoHaiPhieu() {
-  const mot = taoPhieu(), daCo = mot.flat().filter(n => n);
-  let hai;
-  do { hai = taoPhieu(); } while (hai.flat().some(n => daCo.includes(n)));
-  return [...mot, ...hai];
-}
-
 function dungTuDong() { clearInterval(hen); hen = null; $("tudong").textContent = "Tự gọi"; }
 
 function vanMoi() {
   dungTuDong();
-  phieu = taoHaiPhieu(); dau = new Set(); daGoi = []; xong = false;
+  phieu = [];
+  for (let i = 0; i < soPhieu; i++) phieu.push(...taoPhieu(phieu.flat()));
+  dau = new Set(); daGoi = []; xong = false;
   luot = 0;
   $("so").textContent = "–"; $("rao").innerHTML = "";
   $("tin").textContent = caLop ? "Lắng nghe người gọi số và dò phiếu nhé!" : "Bấm “Gọi số” để bắt đầu.";
@@ -139,7 +142,7 @@ function vanMoi() {
 function goiSo() {
   if (xong || $("luat").open) return;
   const con = [];
-  for (let n = 1; n <= 90; n++) if (!daGoi.includes(n)) con.push(n);
+  for (let n = 1; n <= toiDa; n++) if (!daGoi.includes(n)) con.push(n);
   if (!con.length) { dungTuDong(); return; }
   const so = con[Math.floor(Math.random() * con.length)];
   daGoi.push(so); luot++;
@@ -184,11 +187,20 @@ function ve() {
   $("vunggoi").style.display = caLop ? "none" : "";
   $("goi").disabled = $("tudong").disabled = $("kinh").disabled = xong;
   $("motminh").className = caLop ? "" : "chon"; $("calop").className = caLop ? "chon" : "";
+  $("day60").className = toiDa === 60 ? "chon" : ""; $("day90").className = toiDa === 90 ? "chon" : "";
+  $("mot").className = soPhieu === 1 ? "chon" : ""; $("hai").className = soPhieu === 2 ? "chon" : "";
+  $("phieu").className = soPhieu === 1 ? "to" : "";
   $("dagoi").textContent = caLop ? "" : "Đã gọi " + luot + " lượt: " + daGoi.join(", ");
 }
 
 $("motminh").onclick = () => { caLop = false; vanMoi(); };
 $("calop").onclick = () => { caLop = true; vanMoi(); };
+function chonDay(n) { if (n !== toiDa) { toiDa = n; vanMoi(); } }
+function chonPhieu(n) { if (n !== soPhieu) { soPhieu = n; vanMoi(); } }
+$("day60").onclick = () => chonDay(60);
+$("day90").onclick = () => chonDay(90);
+$("mot").onclick = () => chonPhieu(1);
+$("hai").onclick = () => chonPhieu(2);
 $("moi").onclick = vanMoi;
 $("goi").onclick = goiSo;
 $("kinh").onclick = hoKinh;
