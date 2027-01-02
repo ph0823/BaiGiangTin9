@@ -9,6 +9,7 @@ const CAU_HINH = {
   projectId: "luyen-go", appId: "1:79498233127:web:a6c2e2bab71ba737ca9502"
 };
 const MAY_CHU = "https://www.gstatic.com/firebasejs/9.22.0/firebase-";
+const CHO = ["a", "b", "c"]; // nhóm tối đa 3 người: chỗ a của chủ nhóm, chỗ b và c của người vào sau
 const HAN = 3 * 3600 * 1000; // sau 3 giờ, mã nhóm cũ được dùng lại
 // Mã nhóm: danh từ tiếng Anh quen thuộc, kèm nghĩa tiếng Việt
 const DANH_TU = ("apple:quả táo,banana:quả chuối,peach:quả đào,mango:quả xoài,lemon:quả chanh,orange:quả cam,grape:quả nho,cherry:quả anh đào," +
@@ -28,7 +29,7 @@ const DANH_TU = ("apple:quả táo,banana:quả chuối,peach:quả đào,mango:
   .split(",").map(x => x.split(":"));
 const nghiaCua = ma => (DANH_TU.find(([tu]) => tu.toUpperCase() === ma) || [])[1] || "";
 
-let uid = "", csdl = null, phong = null, khoaVan = "", dangVao = false, dangGui = false, daKinh = false, daThay = false, noi = null;
+let uid = "", csdl = null, phong = null, khoaVan = "", dangVao = false, dangGui = false, daKinh = false, daThay = false, dangGiu = false, noi = null;
 const duLieu = ma => csdl.ref("ai9_loto/" + ma);
 
 function taiTep(ten) {
@@ -97,9 +98,9 @@ async function taoNhom() {
     if (cu && Date.now() - cu.tao < HAN) continue;
     await choToi(duLieu(ma).set({
       chu: uid, tao: firebase.database.ServerValue.TIMESTAMP, toiDa, soPhieu, van: 1, hat: hat(), goi: "",
-      nguoi: {[uid]: {ten}}
+      nguoi: {a: {uid, ten}}
     }));
-    return vaoPhong(ma, ten);
+    return vaoPhong(ma, ten, "a");
   }
   throw baoLoi("Các mã nhóm đang bận. Hãy thử lại.");
 }
@@ -109,11 +110,45 @@ async function vaoNhom() {
   await ketNoi();
   const p = (await choToi(duLieu(ma).once("value"))).val();
   if (!p || !p.chu) throw baoLoi("Không có nhóm " + ma + ". Hãy kiểm tra lại mã.");
-  return vaoPhong(ma, ten);
+  return vaoPhong(ma, ten, await giuCho(ma, ten, p));
 }
-function vaoPhong(ma, ten) {
+// Giữ một chỗ trong nhóm. Quyền trên Firebase không cho ghi đè chỗ của người khác, nên không thể có người thứ tư.
+async function giuCho(ma, ten, p) {
+  let loi = null;
+  for (let lan = 0; lan < 2; lan++) {
+    const nguoi = p.nguoi || {}, cuaToi = CHO.find(c => nguoi[c]?.uid === uid);
+    const thu = p.chu === uid ? ["a"] : cuaToi ? [cuaToi] : ["b", "c"].filter(c => !nguoi[c]);
+    for (const c of thu) {
+      const noiGhi = duLieu(ma).child("nguoi/" + c);
+      try {
+        await choToi(noiGhi.set({uid, ten}));
+        noiGhi.onDisconnect().remove(); // mất mạng thì tự trả chỗ
+        return c;
+      } catch (e) { loi = e; }
+    }
+    // Có thể bạn khác vừa giữ chỗ trước: đọc lại rồi thử thêm một lần
+    p = (await choToi(duLieu(ma).once("value"))).val() || {};
+  }
+  if (["b", "c"].every(c => p.nguoi?.[c])) throw baoLoi("Nhóm " + ma + " đã đủ 3 người. Hãy vào nhóm khác hoặc tạo nhóm mới.");
+  throw loi || Error("mang");
+}
+// Có mạng lại sau khi bị ngắt: giữ lại chỗ cũ, nếu đã có người khác thì báo đủ người
+async function giuLai() {
+  if (!nhom || !phong || dangGiu || nhom.ngat) return;
+  const ma = nhom.ma;
+  dangGiu = true;
+  try {
+    const p = (await choToi(duLieu(ma).once("value"))).val();
+    if (p && nhom && nhom.ma === ma && !CHO.some(c => p.nguoi?.[c]?.uid === uid)) {
+      const c = await giuCho(ma, nhom.ten, p);
+      if (nhom) nhom.cho = c;
+    }
+  } catch (e) { if (e.hieu) ketThuc(e.message); }
+  finally { dangGiu = false; }
+}
+function vaoPhong(ma, ten, cho) {
   dungTuDong();
-  nhom = {ma, ten, chu: false, ngat: false};
+  nhom = {ma, ten, cho, chu: cho === "a", ngat: false};
   phong = null; khoaVan = ""; daThay = false;
   sessionStorage.setItem("loto_nhom", JSON.stringify({ma, ten}));
   duLieu(ma).on("value", s => nhanPhong(s.val()), () => ketThuc("Không đọc được nhóm này nữa."));
@@ -121,11 +156,11 @@ function vaoPhong(ma, ten) {
   noi = csdl.ref(".info/connected");
   noi.on("value", s => {
     if (!nhom) return;
+    const ngatTruoc = nhom.ngat;
     nhom.ngat = !s.val();
     if (s.val()) {
-      const toi = duLieu(ma).child("nguoi/" + uid);
-      toi.onDisconnect().remove();
-      toi.set({ten}).catch(() => {});
+      duLieu(ma).child("nguoi/" + nhom.cho).onDisconnect().remove();
+      if (ngatTruoc) giuLai();
     }
     veNhom();
   });
@@ -133,9 +168,9 @@ function vaoPhong(ma, ten) {
 }
 function ketThuc(chu) {
   if (!nhom) return;
-  const ma = nhom.ma;
+  const {ma, cho} = nhom;
   duLieu(ma).off(); noi.off();
-  duLieu(ma).child("nguoi/" + uid).onDisconnect().cancel().catch(() => {});
+  duLieu(ma).child("nguoi/" + cho).onDisconnect().cancel().catch(() => {});
   sessionStorage.removeItem("loto_nhom");
   nhom = phong = null;
   vanMoi(); veNhom();
@@ -143,9 +178,9 @@ function ketThuc(chu) {
 }
 async function roiNhom() {
   if (!nhom) return;
-  const {ma, chu} = nhom;
+  const {ma, chu, cho} = nhom;
   if (chu && !confirm("Rời đi sẽ đóng nhóm " + ma + " với mọi người. Đóng nhóm?")) return;
-  const noiBo = chu ? duLieu(ma) : duLieu(ma).child("nguoi/" + uid);
+  const noiBo = chu ? duLieu(ma) : duLieu(ma).child("nguoi/" + cho);
   ketThuc(chu ? "Đã đóng nhóm." : "Đã rời nhóm.");
   await noiBo.remove().catch(() => {});
 }
@@ -165,7 +200,7 @@ function nhanPhong(p) {
     let luu = null;
     try { luu = JSON.parse(sessionStorage.getItem("loto_dau")); } catch { /* bỏ qua */ }
     dau = new Set(luu && luu.khoa === khoa ? luu.so : []);
-    $("tin").textContent = truoc ? "Ván mới bắt đầu. Chúc may mắn!" : nhom.chu ? "Đọc mã nhóm cho các bạn, đủ người thì bấm “Gọi số”." : "Đã vào nhóm. Chờ chủ nhóm gọi số.";
+    $("tin").textContent = truoc ? "Ván mới bắt đầu. Chúc may mắn!" : nhom.chu ? "Đọc mã nhóm cho các bạn, đủ người (tối đa 3) thì bấm “Gọi số”." : "Đã vào nhóm. Chờ chủ nhóm gọi số.";
   }
   const cu = luot;
   daGoi = daySo(p.goi); luot = daGoi.length;
@@ -180,14 +215,15 @@ function nhanPhong(p) {
       : "KINH! " + thang.map(t => t.ten + " (" + t.hang.replace(/,/g, " – ") + ")").join("; ");
   }
   if (nhom.chu) xetKinh(p);
+  if (!CHO.some(c => p.nguoi?.[c]?.uid === uid)) giuLai();
   ve(); veNhom();
 }
-// Chủ nhóm kiểm tra: đúng phiếu của người hô, đủ 5 số, số nào cũng đã gọi
+// Chủ nhóm kiểm tra: người trong nhóm, đúng phiếu của người hô, đủ 5 số, số nào cũng đã gọi
 function xetKinh(p) {
   for (const [ai, k] of Object.entries(p.kinh || {})) {
     if (p.thang && p.thang[ai]) continue;
     const goi = daySo(p.goi), hang = phieuCua(ai, p).map(h => h.filter(n => n)).find(h => h.join() === k.hang);
-    const dung = k.van === p.van && hang && hang.every(n => goi.includes(n));
+    const dung = k.van === p.van && CHO.some(c => p.nguoi?.[c]?.uid === ai) && hang && hang.every(n => goi.includes(n));
     // Có người thắng thì thôi gọi số, nên hai bạn hô gần như cùng lúc mà đều đúng thì cùng thắng
     const viec = dung ? duLieu(nhom.ma).child("thang/" + ai).set({ten: k.ten, hang: k.hang, luot: goi.length})
       : duLieu(nhom.ma).child("kinh/" + ai).remove();
@@ -221,12 +257,12 @@ function nhomKinh(hang) {
 function veNhom() {
   $("huongdan").hidden = !!nhom; $("thanhnhom").hidden = !nhom;
   if (!nhom) return;
-  const nghia = nghiaCua(nhom.ma), nguoi = Object.entries(phong?.nguoi || {});
+  const nghia = nghiaCua(nhom.ma), nguoi = CHO.map(c => phong?.nguoi?.[c]).filter(Boolean);
   $("manhom").textContent = nhom.ma; $("nghia").textContent = nghia ? "(" + nghia + ")" : "";
-  const ten = nguoi.map(([ai, n]) => n.ten + (ai === phong.chu ? " (gọi số)" : ""));
-  $("nguoichoi").textContent = nhom.ngat ? "Mất kết nối, đang thử lại…" : nguoi.length + " người: " + ten.join(", ");
+  const ten = nguoi.map(n => n.ten + (n.uid === phong.chu ? " (gọi số)" : ""));
+  $("nguoichoi").textContent = nhom.ngat ? "Mất kết nối, đang thử lại…" : nguoi.length + "/3 người: " + ten.join(", ");
   $("nguoichoi").title = ten.join(", ");
-  const vang = phong && !phong.nguoi?.[phong.chu] && !nhom.ngat;
+  const vang = phong && !phong.nguoi?.a && !nhom.ngat;
   $("vaitro").textContent = nhom.chu ? "" : vang ? "Chủ nhóm đang mất kết nối. Chờ một chút nhé." : "Chủ nhóm gọi số cho cả nhóm.";
 }
 

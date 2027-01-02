@@ -103,7 +103,7 @@ button:disabled{opacity:.45;cursor:default}
 <li>Chọn dãy số 1–60 (ván ngắn) hoặc 1–90 (ván dài), chọn chơi 1 hay 2 phiếu. Đổi lựa chọn thì sang ván mới.</li>
 <li>Mỗi phiếu có 3 hàng ngang, mỗi hàng 5 số. Hai phiếu không trùng số.</li>
 <li><b>Máy gọi số:</b> bấm “Gọi số”, hoặc “Tự gọi” để máy gọi 20 giây một số. Chỉ đánh dấu được số đã gọi.</li>
-<li><b>Chơi nhóm:</b> một bạn tạo nhóm và đọc mã nhóm, các bạn khác nhập mã để vào. Bạn tạo nhóm gọi số cho mọi máy.</li>
+<li><b>Chơi nhóm:</b> tối đa 3 người. Một bạn tạo nhóm và đọc mã nhóm, hai bạn kia nhập mã để vào. Bạn tạo nhóm gọi số cho mọi máy.</li>
 <li>Bấm vào số trên phiếu để đánh dấu, bấm lần nữa để bỏ.</li>
 <li>Đủ 5 số trên một hàng ngang của phiếu nào cũng được, bấm “Kinh!” để thắng. Khi chơi nhóm, máy tự kiểm tra hàng đó.</li>
 <li>Chơi vui lấy lời chúc, không chơi ăn tiền.</li>
@@ -111,11 +111,11 @@ button:disabled{opacity:.45;cursor:default}
 <form method="dialog"><button>Đã hiểu</button></form>
 </dialog>
 <dialog id="nhom" aria-labelledby="tieudenhom">
-<h2 id="tieudenhom">Chơi nhóm</h2>
+<h2 id="tieudenhom">Chơi nhóm (tối đa 3 người)</h2>
 <label>Tên gọi trong nhóm<input id="tennhom" maxlength="16" autocomplete="off" placeholder="VD Máy 12"></label>
 <small>Dùng tên ngắn hoặc số máy, không cần ghi họ tên đầy đủ.</small>
 <div class="haicot">
-<div><h3>Tạo nhóm mới</h3><p>Nhận một mã là từ tiếng Anh rồi đọc cho các bạn.</p><button id="taonhom">Tạo nhóm</button></div>
+<div><h3>Tạo nhóm mới</h3><p>Nhận một mã là từ tiếng Anh rồi đọc cho hai bạn.</p><button id="taonhom">Tạo nhóm</button></div>
 <form id="formma"><h3>Vào nhóm của bạn</h3><label>Mã nhóm<input id="manhap" maxlength="10" autocomplete="off" spellcheck="false" placeholder="VD PEACH"></label><button>Vào nhóm</button></form>
 </div>
 <p id="loinhom" role="status"></p>
