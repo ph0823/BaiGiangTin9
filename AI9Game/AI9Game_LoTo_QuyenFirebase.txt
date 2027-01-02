@@ -1,0 +1,60 @@
+QUYỀN FIREBASE CHO CHẾ ĐỘ CHƠI NHÓM CỦA TRÒ LÔ TÔ
+(Giáo viên làm một lần. Không thay hay xóa các quyền đang có.)
+
+1. Mở https://console.firebase.google.com, chọn dự án luyen-go.
+2. Vào Realtime Database, chọn thẻ Rules (Quy tắc).
+3. Sao chép toàn bộ quy tắc đang có vào một tệp để dự phòng.
+4. Tìm dòng "rules": { ở trên cùng. Dán đoạn dưới đây ngay sau dấu { đó.
+   Giữ nguyên dấu phẩy ở cuối đoạn.
+5. Bấm Publish (Xuất bản).
+
+----- BẮT ĐẦU ĐOẠN CẦN DÁN -----
+"ai9_loto": {
+  "$ma": {
+    ".read": "auth != null",
+    ".write": "auth != null && (data.child('chu').val() === auth.uid || ((!data.exists() || data.child('tao').val() < now - 10800000) && newData.child('chu').val() === auth.uid))",
+    ".validate": "$ma.matches(/^[A-Z]{3,10}$/) && newData.hasChildren(['chu', 'tao', 'toiDa', 'soPhieu', 'van', 'hat'])",
+    "chu": { ".validate": "newData.isString() && newData.val().length <= 128" },
+    "tao": { ".validate": "newData.isNumber() && newData.val() <= now" },
+    "toiDa": { ".validate": "newData.val() === 60 || newData.val() === 90" },
+    "soPhieu": { ".validate": "newData.val() === 1 || newData.val() === 2" },
+    "van": { ".validate": "newData.isNumber()" },
+    "hat": { ".validate": "newData.isNumber()" },
+    "goi": { ".validate": "newData.isString() && newData.val().length <= 300" },
+    "nguoi": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || data.parent().parent().child('chu').exists())",
+        "ten": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+        "$khac": { ".validate": false }
+      }
+    },
+    "kinh": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('chu').exists()",
+        ".validate": "newData.hasChildren(['ten', 'hang', 'van'])",
+        "ten": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "hang": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "van": { ".validate": "newData.isNumber()" },
+        "$khac": { ".validate": false }
+      }
+    },
+    "thang": {
+      "$uid": {
+        "ten": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "hang": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "luot": { ".validate": "newData.isNumber()" },
+        "$khac": { ".validate": false }
+      }
+    },
+    "$khac": { ".validate": false }
+  }
+},
+----- KẾT THÚC ĐOẠN CẦN DÁN -----
+
+Ý nghĩa:
+- Phải biết mã nhóm mới xem được nhóm đó; không ai xem được danh sách mọi nhóm.
+- Chỉ người tạo nhóm được gọi số, đổi lựa chọn, mở ván mới và công nhận người thắng.
+- Người khác chỉ ghi được tên và lượt hô Kinh của chính mình.
+- Sau 3 giờ, mã nhóm cũ được dùng lại cho nhóm mới.
+- Dữ liệu chỉ gồm tên gọi ngắn và các số của ván chơi, không có điểm hay bài nộp.
+- Cần bật đăng nhập ẩn danh (Anonymous). Trang nộp bài AI9_pht.html cũng đang dùng cách này.

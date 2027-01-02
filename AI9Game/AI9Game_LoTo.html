@@ -51,6 +51,23 @@ button:disabled{opacity:.45;cursor:default}
 #hang{display:flex;align-items:center;gap:14px;width:600px;height:50px}
 #hang #tin{flex:1;margin:0;text-align:left;font-size:19px;line-height:1.3}
 #kinh{margin:0;padding:8px 40px;font-size:26px}
+#thanhnhom{display:flex;align-items:center;justify-content:center;gap:12px;height:38px;margin:0 0 6px}
+#thanhnhom[hidden]{display:none}
+#manhom{font:800 28px/1.2 TieuDe,Arial,sans-serif;color:#ffd45c;letter-spacing:2px}
+#nguoichoi{max-width:430px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#roi{margin:0;padding:5px 12px;font-size:16px;color:#fff1cc;background:none;border:2px solid #c98f1f}
+#roi:hover{background:#a01c1c}
+#vaitro{margin:0;font-weight:bold}
+#nhom{width:720px}
+#nhom .haicot{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px}
+#nhom .haicot>*{margin:0;padding:16px;border:2px solid #d9b96a;border-radius:12px;background:#fff}
+#nhom h3{margin:0 0 6px;font-size:20px;color:#a01818}
+#nhom input{width:100%;padding:9px 12px;font:bold 20px Arial,sans-serif;color:#4a1510;border:2px solid #d9b96a;border-radius:8px}
+#manhap{text-align:center;letter-spacing:2px;text-transform:uppercase}
+#nhom label{display:block;text-align:left;font-weight:bold}
+#nhom small{display:block;margin-top:4px;text-align:left;font-size:15px}
+#loinhom{min-height:25px;margin:12px 0 0;font-weight:bold;color:#a01818}
+#dongnhom{color:#a01818;background:none;border:2px solid #a01818}
 #dagoi{height:76px;margin-top:4px;overflow:auto;font-size:16px;line-height:1.55}
 </style>
 </head>
@@ -59,9 +76,10 @@ button:disabled{opacity:.45;cursor:default}
 <div class="trai"><a href="AI9Game_TrangChu.html">‹ Trang chủ</a><button id="nutluat">Luật chơi</button></div>
 <h1>Lô tô ngày Tết</h1>
 </header>
-<p>Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang thì bấm “Kinh!”.</p>
+<p id="huongdan">Đánh dấu các số được gọi. Đủ 5 số trên một hàng ngang thì bấm “Kinh!”.</p>
+<div id="thanhnhom" hidden><span>Mã nhóm</span><b id="manhom"></b><span id="nghia"></span><span id="nguoichoi"></span><button id="roi">Rời nhóm</button></div>
 <div id="che">
-<div><button id="motminh">Máy gọi số</button><button id="calop">Cả lớp</button></div>
+<div><button id="motminh">Máy gọi số</button><button id="choinhom">Chơi nhóm</button></div>
 <div><button id="day60">Số 1–60</button><button id="day90">Số 1–90</button></div>
 <div><button id="mot">1 phiếu</button><button id="hai">2 phiếu</button></div>
 <button id="moi">Ván mới</button>
@@ -71,6 +89,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="so">–</div>
 <div id="rao"></div>
 <button id="goi">Gọi số</button><button id="tudong">Tự gọi</button>
+<p id="vaitro"></p>
 </div>
 <div>
 <div id="phieu"></div>
@@ -84,12 +103,23 @@ button:disabled{opacity:.45;cursor:default}
 <li>Chọn dãy số 1–60 (ván ngắn) hoặc 1–90 (ván dài), chọn chơi 1 hay 2 phiếu. Đổi lựa chọn thì sang ván mới.</li>
 <li>Mỗi phiếu có 3 hàng ngang, mỗi hàng 5 số. Hai phiếu không trùng số.</li>
 <li><b>Máy gọi số:</b> bấm “Gọi số”, hoặc “Tự gọi” để máy gọi 20 giây một số. Chỉ đánh dấu được số đã gọi.</li>
-<li><b>Cả lớp:</b> một bạn gọi số, các máy cùng chọn một dãy số và số phiếu như nhau.</li>
+<li><b>Chơi nhóm:</b> một bạn tạo nhóm và đọc mã nhóm, các bạn khác nhập mã để vào. Bạn tạo nhóm gọi số cho mọi máy.</li>
 <li>Bấm vào số trên phiếu để đánh dấu, bấm lần nữa để bỏ.</li>
-<li>Đủ 5 số trên một hàng ngang của phiếu nào cũng được, bấm “Kinh!” để thắng. Ở chế độ Cả lớp, mọi người cùng kiểm tra lại hàng đó.</li>
+<li>Đủ 5 số trên một hàng ngang của phiếu nào cũng được, bấm “Kinh!” để thắng. Khi chơi nhóm, máy tự kiểm tra hàng đó.</li>
 <li>Chơi vui lấy lời chúc, không chơi ăn tiền.</li>
 </ol>
 <form method="dialog"><button>Đã hiểu</button></form>
+</dialog>
+<dialog id="nhom" aria-labelledby="tieudenhom">
+<h2 id="tieudenhom">Chơi nhóm</h2>
+<label>Tên gọi trong nhóm<input id="tennhom" maxlength="16" autocomplete="off" placeholder="VD Máy 12"></label>
+<small>Dùng tên ngắn hoặc số máy, không cần ghi họ tên đầy đủ.</small>
+<div class="haicot">
+<div><h3>Tạo nhóm mới</h3><p>Nhận một mã là từ tiếng Anh rồi đọc cho các bạn.</p><button id="taonhom">Tạo nhóm</button></div>
+<form id="formma"><h3>Vào nhóm của bạn</h3><label>Mã nhóm<input id="manhap" maxlength="10" autocomplete="off" spellcheck="false" placeholder="VD PEACH"></label><button>Vào nhóm</button></form>
+</div>
+<p id="loinhom" role="status"></p>
+<button id="dongnhom" type="button">Đóng</button>
 </dialog>
 <footer>Chơi vui lấy lời chúc, không chơi ăn tiền. Trò chơi có AI hỗ trợ viết mã.</footer>
 <script>
@@ -100,10 +130,12 @@ const CAU_RAO = [
   "Én về báo hiệu mùa xuân,<br>Nhìn lên màn chiếu xa gần dò mau:"
 ];
 const $ = id => document.getElementById(id);
-let phieu = [], dau = new Set(), daGoi = [], luot = 0, caLop = false, toiDa = 90, soPhieu = 2, xong = false, hen = null;
+let phieu = [], dau = new Set(), daGoi = [], luot = 0, toiDa = 90, soPhieu = 2, xong = false, hen = null;
+let nhom = null; // nhóm đang chơi, do AI9Game_LoTo_Nhom.js quản lý
+let ngauNhien = Math.random;
 
 function tron(a) {
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(ngauNhien() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 
@@ -128,14 +160,20 @@ function taoPhieu(daCo) {
 
 function dungTuDong() { clearInterval(hen); hen = null; $("tudong").textContent = "Tự gọi"; }
 
+function taoBoPhieu() {
+  const bo = [];
+  for (let i = 0; i < soPhieu; i++) bo.push(...taoPhieu(bo.flat()));
+  return bo;
+}
+
 function vanMoi() {
   dungTuDong();
-  phieu = [];
-  for (let i = 0; i < soPhieu; i++) phieu.push(...taoPhieu(phieu.flat()));
+  if (nhom) { nhomVanMoi(); return; }
+  phieu = taoBoPhieu();
   dau = new Set(); daGoi = []; xong = false;
   luot = 0;
   $("so").textContent = "–"; $("rao").innerHTML = "";
-  $("tin").textContent = caLop ? "Lắng nghe người gọi số và dò phiếu nhé!" : "Bấm “Gọi số” để bắt đầu.";
+  $("tin").textContent = "Bấm “Gọi số” để bắt đầu.";
   ve();
 }
 
@@ -145,6 +183,7 @@ function goiSo() {
   for (let n = 1; n <= toiDa; n++) if (!daGoi.includes(n)) con.push(n);
   if (!con.length) { dungTuDong(); return; }
   const so = con[Math.floor(Math.random() * con.length)];
+  if (nhom) { nhomGoiSo(so); return; }
   daGoi.push(so); luot++;
   $("so").textContent = so;
   $("rao").innerHTML = CAU_RAO[Math.floor(Math.random() * CAU_RAO.length)];
@@ -154,8 +193,9 @@ function goiSo() {
 
 function danhDau(so) {
   if (xong) return;
-  if (!caLop && !daGoi.includes(so)) { $("tin").textContent = "Số " + so + " chưa được gọi."; return; }
+  if (!daGoi.includes(so)) { $("tin").textContent = "Số " + so + " chưa được gọi."; return; }
   if (dau.has(so)) dau.delete(so); else dau.add(so);
+  if (nhom) nhomLuuDau();
   $("tin").textContent = "";
   ve();
 }
@@ -164,10 +204,9 @@ function hoKinh() {
   if (xong) return;
   const hang = phieu.map(h => h.filter(n => n)).find(h => h.filter(n => dau.has(n)).length >= 5);
   if (!hang) { $("tin").textContent = "Chưa đủ 5 số trên một hàng. Dò lại nhé!"; return; }
+  if (nhom) { nhomKinh(hang); return; }
   xong = true; dungTuDong();
-  $("tin").textContent = caLop
-    ? "KINH! Mời cả lớp kiểm tra hàng: " + hang.join(" – ")
-    : "KINH sau " + luot + " lượt gọi! Chúc bạn năm mới an khang, vạn sự như ý!";
+  $("tin").textContent = "KINH sau " + luot + " lượt gọi! Chúc bạn năm mới an khang, vạn sự như ý!";
   ve();
 }
 
@@ -184,17 +223,35 @@ function ve() {
       o.onclick = () => danhDau(n);
     }
   });
-  $("vunggoi").style.display = caLop ? "none" : "";
+  const khach = !!nhom && !nhom.chu; // người vào nhóm không gọi số và không đổi lựa chọn
+  $("goi").hidden = $("tudong").hidden = khach;
+  $("vaitro").hidden = !khach;
+  for (const id of ["day60", "day90", "mot", "hai", "moi"]) $(id).disabled = khach;
   $("goi").disabled = $("tudong").disabled = $("kinh").disabled = xong;
-  $("motminh").className = caLop ? "" : "chon"; $("calop").className = caLop ? "chon" : "";
+  $("motminh").className = nhom ? "" : "chon"; $("choinhom").className = nhom ? "chon" : "";
   $("day60").className = toiDa === 60 ? "chon" : ""; $("day90").className = toiDa === 90 ? "chon" : "";
   $("mot").className = soPhieu === 1 ? "chon" : ""; $("hai").className = soPhieu === 2 ? "chon" : "";
   $("phieu").className = soPhieu === 1 ? "to" : "";
-  $("dagoi").textContent = caLop ? "" : "Đã gọi " + luot + " lượt: " + daGoi.join(", ");
+  $("dagoi").textContent = "Đã gọi " + luot + " lượt: " + daGoi.join(", ");
 }
 
-$("motminh").onclick = () => { caLop = false; vanMoi(); };
-$("calop").onclick = () => { caLop = true; vanMoi(); };
+$("motminh").onclick = () => { if (nhom) roiNhom(); else vanMoi(); };
+// Phần chơi nhóm cần mạng nên chỉ tải khi dùng đến
+let taiNhom = null;
+function napNhom() {
+  return taiNhom ??= new Promise((duoc, loi) => {
+    const s = document.createElement("script");
+    s.src = "AI9Game_LoTo_Nhom.js"; s.onload = duoc;
+    s.onerror = () => { s.remove(); taiNhom = null; loi(); };
+    document.head.append(s);
+  });
+}
+$("choinhom").onclick = async () => {
+  if (nhom) return;
+  dungTuDong();
+  try { await napNhom(); moHopNhom(); }
+  catch { $("tin").textContent = "Không mở được chế độ nhóm. Hãy mở trò chơi từ trang web của lớp."; }
+};
 function chonDay(n) { if (n !== toiDa) { toiDa = n; vanMoi(); } }
 function chonPhieu(n) { if (n !== soPhieu) { soPhieu = n; vanMoi(); } }
 $("day60").onclick = () => chonDay(60);
@@ -212,7 +269,10 @@ vanMoi();
 // Bấm nút "Luật chơi" để xem lại luật bất cứ lúc nào
 $("nutluat").onclick = () => $("luat").showModal();
 $("luat").onclose = () => document.activeElement.blur();
-$("luat").showModal(); // mở trang là hiện luật
+let dangTrongNhom = false;
+try { dangTrongNhom = !!sessionStorage.getItem("loto_nhom"); } catch { /* khung chơi thử không có bộ nhớ */ }
+if (dangTrongNhom) napNhom().then(() => veLaiNhom()).catch(() => {});
+else $("luat").showModal(); // mở trang là hiện luật
 // Phóng to hoặc thu nhỏ cả trang cho vừa màn hình
 (onresize = () => { document.documentElement.style.zoom = Math.min(innerWidth / 1020, innerHeight / 640); })();
 </script>
